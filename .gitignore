@@ -13,3 +13,6 @@ desktop.ini
 
 # Manual exports from the Tracking tab (Export JSON) — local artifacts, not app source
 *.export.json
+
+# Personal submission logistics — not an assessment deliverable
+docs/submission-email-draft.md
