@@ -1,26 +1,36 @@
 # Budget Variance Narrative Generator & Tracking Dashboard
 
-A single self-contained file: **[dashboard.html](dashboard.html)**. Double-click it (or open it in Chrome/Edge) — no install, no server required.
+A single self-contained file: **[dashboard.html](dashboard.html)**. Double-click it (or open it in Chrome/Edge) — no install, no server required. An optional backend (`/server`) now also exists — see "Optional backend" below — but the app works completely standalone without it.
 
 ## What's in this folder
 - `dashboard.html` — the entire app (UI, data, logic).
 - `pptxgen.bundle.js` — the PowerPoint export library (PptxGenJS), used by the "Download as PowerPoint" button on Finance BP Section. **Keep it in the same folder as `dashboard.html`** — it's loaded via a relative `<script src>`, so moving the HTML file alone will break the PPT export (everything else in the app still works fine).
 - `User Login.xlsx`, `Budget vs Actuals.xlsx` — your source files, copied here for reference. The dashboard does **not** read these live; the data was extracted once and embedded in `dashboard.html` as the starting dataset. Upload a CSV from the Executive Summary tab to replace it going forward.
+- `server/` — optional Node/Express + SQLite backend (REST API, migrations, JWT auth, server-side LLM call). **Untested** — see "Optional backend" below.
 - `docs/architecture.png` (+ `.pdf` and an interactive `architecture-diagram.html` bonus version) — the solution architecture diagram.
-- `docs/design-decisions.md` — 5 key design decisions and trade-offs, plus what wasn't built and why.
-- `prompts/variance-narrative-generator.md` — the exact LLM prompt used by the "Generate AI based narrative" button, externalized from the code, plus a recommended system+user message split for the next iteration.
-- `.env.example` — there's no backend process to read a `.env` file today; this documents the one credential the app uses (an optional Anthropic API key, entered in-app) and where it would move if this gets a real backend.
+- `docs/design-decisions.md` — key design decisions and trade-offs, plus what wasn't built and why.
+- `prompts/variance-narrative-generator.md` — the exact LLM prompts used (both the primary backend system+user split and the client-only fallback), externalized from the code.
+- `.env.example` — copy to `.env` and fill in to run `/server`; documents what each variable does, and how the client-only fallback (an Anthropic API key entered in-app) relates to it.
 
 ## How to run it
-Open `dashboard.html` directly in Chrome or Edge — no build step, no server, no environment variables required to start. Log in with any of the demo accounts embedded in the file (search `USERS` in `dashboard.html`). To use live Claude-generated narratives instead of the offline template fallback, add an Anthropic API key via ⚙ AI Settings (top right) — see `.env.example` for what this key is and isn't used for.
+Open `dashboard.html` directly in Chrome or Edge — no build step, no server, no environment variables required to start. Log in with any of the demo accounts embedded in the file (search `USERS` in `dashboard.html`). To use live Claude-generated narratives instead of the offline template fallback, add an Anthropic API key via ⚙ AI Settings (top right) — see `.env.example` for what this key is and isn't used for. This all still works exactly the same whether or not the optional backend below is running.
 
-## Why one HTML file instead of a real backend
-This machine has no Node.js and no working Python (the `python` command only resolves to a non-functional Windows Store stub), so a real backend server wasn't buildable here. Everything therefore runs client-side in the browser:
-- **Login** checks username/password against a list embedded in the file. This is a UI gate only, **not real security** — anyone who views the page source can read the embedded credential list. Do not rely on this for protecting sensitive data; if this needs to become a real access-controlled tool, it should move behind a proper backend/auth provider.
+## Optional backend (`/server`)
+A minimal REST API + SQLite database exists in `/server` — real JWT auth, migrations, a
+`budget_actuals` table, and a server-side Claude call using a proper `system`+`user`
+message split. **It has not been run or tested** — this dev machine has no Node.js — so
+treat it as unverified until you smoke-test it yourself (see `server/README.md` for setup
+steps and a smoke-test checklist). `dashboard.html` tries it automatically on
+`http://localhost:4000` and falls back silently to its original client-only behavior
+(described below) if it isn't running or isn't reachable — nothing breaks either way.
+
+## Client-only fallback behavior (when the backend is absent or unreachable)
+This machine has no Node.js and no working Python (the `python` command only resolves to a non-functional Windows Store stub), so the original build ran entirely client-side; the optional backend above was added later but is untested. Either way, if it's not running, everything falls back to running client-side in the browser:
+- **Login** falls back to checking username/password against a list embedded in the file. This is a UI gate only, **not real security** — anyone who views the page source can read the embedded credential list. With the backend running, login instead goes through a real JWT issued by the server against hashed passwords in the database.
 - **Data persistence** (uploaded budget data, narrative logs, error logs, action items) is stored in the browser's `localStorage`, scoped to whoever opens the file on that machine/browser. Use the **Export JSON** buttons on the Tracking tab regularly if you need logs to survive a browser data clear or to consolidate logs from multiple people's machines.
-- **"Generate AI based narrative"** works two ways:
+- **"Generate AI based narrative"** works two ways when the backend is down:
   - **No API key set:** produces a deterministic, template-based narrative from the same numbers (headline/drivers/risk/action) — works fully offline, no setup needed.
-  - **API key set (⚙ AI Settings, top right):** calls the Anthropic Claude API directly from your browser. The key is stored only in your browser's local storage and is sent straight to Anthropic — it is never written into this file. This "direct from browser" pattern is fine for personal/prototype use, but exposes the key in your browser's network requests, so **don't use a shared production key**, and don't hand this file to others with your key still saved in their `localStorage`. For a shared/production deployment, proxy this call through a backend instead.
+  - **API key set (⚙ AI Settings, top right):** calls the Anthropic Claude API directly from your browser. The key is stored only in your browser's local storage and is sent straight to Anthropic — it is never written into this file. This "direct from browser" pattern is fine for personal/prototype use, but exposes the key in your browser's network requests, so **don't use a shared production key**, and don't hand this file to others with your key still saved in their `localStorage`. With the backend running, this call is proxied server-side instead (see `/server`).
 
 ## Assumptions made (please confirm or correct)
 - **Admin = "Full Access"**: the login sheet only has two access levels (Full Access / Exclude Actions tab). There's no separate "admin" flag, so "Full Access" users are treated as the admins allowed to delete Tracking logs.

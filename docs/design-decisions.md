@@ -1,31 +1,31 @@
 # Design Decisions & Trade-offs
 
-## 1. Browser-only app, no backend or database (biggest trade-off)
-This machine has no working Node.js and no functional Python (`python` resolves only to a
-non-functional Windows Store stub), so a real backend server was not buildable in the
-available time. The entire app — UI, data, and logic — runs client-side in
-`dashboard.html`; state (uploaded budget data, narrative drafts, approvals, error logs)
-lives in the browser's `localStorage`. This is the largest gap against the assessment's
-technical requirements and is a tooling constraint, not a design preference — a
-Node/FastAPI + Postgres/SQLite version with the same `budget_actuals` schema
-(cost_centre, period, budget/actual amounts, narrative, narrative_approved, approved_by)
-was the target design and is the natural next step.
+## 1. Backend/DB added as a thin proxy, not a second brain — and it's untested
+This dev machine has no Node.js/Python, so the original prototype ran entirely client-side.
+A minimal Node/Express + SQLite (`/server`) backend was added afterward to close that gap,
+but committed without ever being executed here — there's still no local runtime to test
+it. It uses `sql.js` (WASM SQLite, zero native compilation) to minimize install risk on an
+unknown future machine, and `dashboard.html` tries it first but falls back silently to the
+original client-only behavior if it's absent — so the already-demoed flow can't be broken
+by untested code. The backend does **not** reimplement the client's forecast math: the
+client already computes correct numbers from a dataset that isn't fixed (CSV upload
+replaces it, client-only), so a server-side copy would risk silently drifting from what's
+on screen. The server only proxies the LLM call and persists narratives/approvals.
 
-## 2. Auth is a UI gate, not real security
-Login checks username/password against a list embedded in `dashboard.html` (`USERS`),
-readable by anyone who views page source. This satisfies the "basic login" interaction
-but not the "session/JWT" requirement, since there's no server to issue or validate a
-session. It should not protect sensitive data as-is, and would move behind a real
-backend/auth provider in production.
+## 2. Auth is now backend-issued JWT, with the old client check as fallback
+`/server` has a real `users` table (bcrypt-hashed passwords) and issues a JWT on login,
+using the same 4 demo accounts as before. `dashboard.html` tries this first; if the
+backend is down, it falls through to the original plaintext `USERS`-array check — which
+remains genuinely insecure (readable via page source) and is now explicitly a fallback
+path, not the primary auth mechanism.
 
-## 3. Deterministic fallback instead of hard failure
-When no Anthropic API key is set, or the live call fails, narrative generation falls back
-to a template-driven narrative using the same four fields (headline, drivers, risk,
-action), computed from the same numbers. Chosen over a blocked/error-only state so the
-workflow always produces a usable result, per reliability-over-cleverness — at the cost
-of the fallback being rule-based rather than model-generated. Relatedly, the live Claude
-call sends instructions and data as a single `user` message rather than a `system`+`user`
-split; see `/prompts/variance-narrative-generator.md` for the recommended split.
+## 3. Deterministic fallback instead of hard failure; real system+user split, server-side
+Narrative generation always resolves to a usable result: backend → live Claude with a
+proper `system`+`user` message split (implemented in `server/routes/narratives.routes.js`,
+per `/prompts/variance-narrative-generator.md`) → server-side deterministic fallback →
+client-side live Claude → client-side deterministic fallback. Every failure mode (no API
+key, network error, timeout) resolves to a template narrative rather than an error state,
+per reliability-over-cleverness.
 
 ## 4. YTD variance drives risk flagging, not the latest single month
 Risk/severity thresholds (Critical ≥20%, High ≥10%, Medium ≥5%) are evaluated against
@@ -42,8 +42,10 @@ themselves. With only 3 historical points, this extrapolates aggressively for vo
 cost centres, so it's disclosed in the narrative as a projection, not a commitment.
 
 ## What was not built, and why
-No backend/DB/migrations, no `/src` separation, no `.env`-driven config, and no prompt
-versioning or AI-accuracy/override eval log beyond the existing Narrative Tracking Log —
-all a direct consequence of #1. Scope was redirected into making the front-end workflow
-(generate → edit → approve → export) fully functional instead, since those extras were
-"encouraged, not required" per the brief.
+`GET /api/budget-actuals` and `GET /api/narratives` are real endpoints over the DB but
+deliberately aren't wired into the UI — the dashboard keeps reading local state, since
+rewiring would mean async rendering and a second source of truth for CSV-uploaded data.
+No CSV-upload sync to the backend, no `/src` separation (single-file frontend), and no
+prompt versioning/eval log beyond the existing Narrative Tracking Log — all deprioritized
+in favor of a working, demoable core workflow (generate → edit → approve → export) within
+the available time and tooling.
