@@ -6,6 +6,13 @@ A single self-contained file: **[dashboard.html](dashboard.html)**. Double-click
 - `dashboard.html` — the entire app (UI, data, logic).
 - `pptxgen.bundle.js` — the PowerPoint export library (PptxGenJS), used by the "Download as PowerPoint" button on Finance BP Section. **Keep it in the same folder as `dashboard.html`** — it's loaded via a relative `<script src>`, so moving the HTML file alone will break the PPT export (everything else in the app still works fine).
 - `User Login.xlsx`, `Budget vs Actuals.xlsx` — your source files, copied here for reference. The dashboard does **not** read these live; the data was extracted once and embedded in `dashboard.html` as the starting dataset. Upload a CSV from the Executive Summary tab to replace it going forward.
+- `docs/architecture.png` (+ `.pdf` and an interactive `architecture-diagram.html` bonus version) — the solution architecture diagram.
+- `docs/design-decisions.md` — 5 key design decisions and trade-offs, plus what wasn't built and why.
+- `prompts/variance-narrative-generator.md` — the exact LLM prompt used by the "Generate AI based narrative" button, externalized from the code, plus a recommended system+user message split for the next iteration.
+- `.env.example` — there's no backend process to read a `.env` file today; this documents the one credential the app uses (an optional Anthropic API key, entered in-app) and where it would move if this gets a real backend.
+
+## How to run it
+Open `dashboard.html` directly in Chrome or Edge — no build step, no server, no environment variables required to start. Log in with any of the demo accounts embedded in the file (search `USERS` in `dashboard.html`). To use live Claude-generated narratives instead of the offline template fallback, add an Anthropic API key via ⚙ AI Settings (top right) — see `.env.example` for what this key is and isn't used for.
 
 ## Why one HTML file instead of a real backend
 This machine has no Node.js and no working Python (the `python` command only resolves to a non-functional Windows Store stub), so a real backend server wasn't buildable here. Everything therefore runs client-side in the browser:
