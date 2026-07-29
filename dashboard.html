@@ -585,6 +585,40 @@ const State = {
   pendingNarrative: null
 };
 
+/* ============================================================
+   BACKEND INTEGRATION (optional) — tries the Node/SQLite backend in
+   /server first (login, narrative generation, approval sync); on any
+   network failure or timeout, falls back to the client-only behavior
+   below, unchanged. See docs/design-decisions.md for the fallback design.
+   ============================================================ */
+const BACKEND_BASE_URL = "http://localhost:4000";
+const BACKEND_TIMEOUT_MS = 1500;
+let backendKnownDown = false; // latches only on a network-level failure, never on a real 401/4xx
+
+async function backendFetch(path, options={}){
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), BACKEND_TIMEOUT_MS);
+  let resp;
+  try{
+    resp = await fetch(BACKEND_BASE_URL + path, {...options, signal: controller.signal});
+  }catch(e){
+    clearTimeout(timer);
+    const err = new Error("network"); err.type = "network";
+    throw err;
+  }
+  clearTimeout(timer);
+  if(!resp.ok){
+    const err = new Error("http-"+resp.status); err.type = "http"; err.status = resp.status;
+    throw err;
+  }
+  try{
+    return await resp.json();
+  }catch(e){
+    const err = new Error("bad-json"); err.type = "network";
+    throw err;
+  }
+}
+
 function loadJSON(key, fallback){
   try{
     const v = localStorage.getItem(key);
@@ -678,27 +712,56 @@ document.getElementById("loginBtn").addEventListener("click", attemptLogin);
 document.getElementById("loginPass").addEventListener("keydown", e=>{ if(e.key==="Enter") attemptLogin(); });
 document.getElementById("loginUser").addEventListener("keydown", e=>{ if(e.key==="Enter") attemptLogin(); });
 
-function attemptLogin(){
-  const uEl = document.getElementById("loginUser");
-  const pEl = document.getElementById("loginPass");
-  const username = uEl.value.trim();
-  const password = pEl.value;
-  const errEl = document.getElementById("loginError");
-  const user = USERS.find(u => u.name.toLowerCase() === username.toLowerCase());
+let loginInFlight = false;
 
-  if(!user){
-    errEl.textContent = "User Not Found";
-    logError(username, "Unknown User", "No matching username in User Login records.");
-    return;
+async function attemptLogin(){
+  if(loginInFlight) return;
+  loginInFlight = true;
+  try{
+    const uEl = document.getElementById("loginUser");
+    const pEl = document.getElementById("loginPass");
+    const username = uEl.value.trim();
+    const password = pEl.value;
+    const errEl = document.getElementById("loginError");
+
+    if(!backendKnownDown){
+      try{
+        const result = await backendFetch("/api/auth/login", {
+          method:"POST",
+          headers:{"content-type":"application/json"},
+          body: JSON.stringify({username, password})
+        });
+        localStorage.setItem("bvd_jwt", result.token);
+        errEl.textContent = "";
+        completeLogin(result.user);
+        return;
+      }catch(err){
+        if(err.type === "network") backendKnownDown = true;
+        // fall through to the local check below either way — including on a genuine 401
+      }
+    }
+
+    const user = USERS.find(u => u.name.toLowerCase() === username.toLowerCase());
+    if(!user){
+      errEl.textContent = "User Not Found";
+      logError(username, "Unknown User", "No matching username in User Login records.");
+      return;
+    }
+    if(user.password !== password){
+      errEl.textContent = "Incorrect password. Please type the password again.";
+      logError(username, "Incorrect Password", "Password did not match for this username.");
+      pEl.value = "";
+      pEl.focus();
+      return;
+    }
+    errEl.textContent = "";
+    completeLogin(user);
+  } finally {
+    loginInFlight = false;
   }
-  if(user.password !== password){
-    errEl.textContent = "Incorrect password. Please type the password again.";
-    logError(username, "Incorrect Password", "Password did not match for this username.");
-    pEl.value = "";
-    pEl.focus();
-    return;
-  }
-  errEl.textContent = "";
+}
+
+function completeLogin(user){
   State.currentUser = user;
   const initials = user.name.split(" ").map(p=>p[0]).join("").slice(0,2).toUpperCase();
   document.getElementById("userInitials").textContent = initials;
@@ -1323,13 +1386,32 @@ document.getElementById("genNarrativeBtn").addEventListener("click", async ()=>{
   const statusEl = document.getElementById("narrativeStatus");
   statusEl.textContent = "Generating narrative…";
   const prompt = buildNarrativePrompt();
-  let sections, sourceMode;
-  try{
-    sections = await callClaudeNarrative(prompt);
-    sourceMode = "Live Claude API";
-  }catch(err){
-    sections = simulatedNarrative();
-    sourceMode = err.message==="no-key" ? "Simulated (no API key set — see AI Settings)" : "Simulated (live call failed, showing fallback)";
+  const localFallback = simulatedNarrative();
+  let sections, sourceMode, usedBackend = false;
+
+  const jwt = localStorage.getItem("bvd_jwt");
+  if(!backendKnownDown && jwt){
+    try{
+      const result = await backendFetch("/api/narratives/generate", {
+        method:"POST",
+        headers:{"content-type":"application/json", "authorization":"Bearer "+jwt},
+        body: JSON.stringify({costCentre: State.fbpCostCentre, period: State.fbpMonth, prompt, fallback: localFallback})
+      });
+      sections = result.sections;
+      sourceMode = result.source === "server-claude" ? "Live Claude API (via backend)" : "Simulated (via backend fallback)";
+      usedBackend = true;
+    }catch(err){
+      if(err.type === "network") backendKnownDown = true;
+    }
+  }
+  if(!usedBackend){
+    try{
+      sections = await callClaudeNarrative(prompt);
+      sourceMode = "Live Claude API";
+    }catch(err){
+      sections = localFallback;
+      sourceMode = err.message==="no-key" ? "Simulated (no API key set — see AI Settings)" : "Simulated (live call failed, showing fallback)";
+    }
   }
   State.pendingNarrative = sections;
   statusEl.textContent = "Generated via: " + sourceMode;
@@ -1371,7 +1453,21 @@ document.getElementById("acceptNarrativeBtn").addEventListener("click", ()=>{
   document.getElementById("narrativeDecisionActions").classList.add("hidden");
   document.getElementById("finalNarrativeBox").classList.remove("hidden");
   showToast("Narrative accepted and approved as final.");
+  syncApprovalToBackend(finalText, State.pendingNarrative, "AI-Accepted");
 });
+
+// Best-effort background sync — approval already succeeded locally (logNarrative
+// above) and the UI has already moved on, so this never blocks or awaits; a
+// failure here just means the DB-backed copy didn't get written this time.
+function syncApprovalToBackend(finalText, sections, sourceTag){
+  const jwt = localStorage.getItem("bvd_jwt");
+  if(backendKnownDown || !jwt) return;
+  backendFetch("/api/narratives/approve", {
+    method:"POST",
+    headers:{"content-type":"application/json", "authorization":"Bearer "+jwt},
+    body: JSON.stringify({costCentre: State.fbpCostCentre, period: State.fbpMonth, finalText, sections, sourceTag})
+  }).catch(err=>{ if(err.type === "network") backendKnownDown = true; });
+}
 
 document.getElementById("editNarrativeBtn").addEventListener("click", ()=>{
   document.getElementById("editNarrativeBox").classList.remove("hidden");
@@ -1386,6 +1482,7 @@ document.getElementById("approveManualBtn").addEventListener("click", ()=>{
   document.getElementById("editNarrativeBox").classList.add("hidden");
   document.getElementById("finalNarrativeBox").classList.remove("hidden");
   showToast("Manually edited narrative approved as final.");
+  syncApprovalToBackend(manualText, State.pendingNarrative, "Manual");
 });
 
 function resetNarrativeUI(){
