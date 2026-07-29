@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Variance Narrative Generator &amp; Tracking Dashboard</title>
+<style>
+  :root{
+    --page:#0b0f0d;
+    --surface:#141a17;
+    --surface-2:#1b221e;
+    --surface-3:#232b25;
+    --ink:#ffffff;
+    --ink-secondary:#c7cbc4;
+    --ink-muted:#8b9089;
+    --grid:#283029;
+    --border:rgba(255,255,255,0.10);
+    /* ---- BCG brand palette ---- */
+    --bcg-green:#00A651;
+    --bcg-green-dark:#008C45;
+    --slate:#3C464B;
+    --pewter:#6D7278;
+    --sand:#C4B9A4;
+    --positive:#00A651;
+    --warning:#F5A623;
+    --negative:#E53935;
+    --info:#2196F3;
+    /* ---- legacy aliases so every existing usage inherits the BCG palette ---- */
+    --blue: var(--info);
+    --orange: var(--bcg-green);
+    --aqua: var(--bcg-green);
+    --yellow: var(--warning);
+    --magenta: var(--negative);
+    --green: var(--bcg-green);
+    --violet: var(--info);
+    --red: var(--negative);
+    --good: var(--positive);
+    --serious: var(--warning);
+    --critical: var(--negative);
+    --gray-forecast:#82877f;
+    --accent-grad: linear-gradient(120deg, #00A651 0%, #2196F3 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--page);color:var(--ink);min-height:100vh;}
+  #neuralCanvas{position:fixed;inset:0;z-index:0;opacity:0.95;}
+  a{color:var(--info);}
+  button{font-family:inherit;cursor:pointer;}
+  .hidden{display:none !important;}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:6px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  /* ---------- Glass components ---------- */
+  .glass{
+    background:rgba(20,26,23,0.72);
+    border:1px solid var(--border);
+    border-radius:16px;
+    backdrop-filter:blur(10px);
+    box-shadow:0 8px 32px rgba(0,0,0,0.35);
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;
+    border:1px solid var(--border);
+  }
+  .chip.good{color:var(--positive);background:rgba(0,166,81,0.14);border-color:rgba(0,166,81,0.4);}
+  .chip.warning{color:var(--warning);background:rgba(245,166,35,0.14);border-color:rgba(245,166,35,0.4);}
+  .chip.serious{color:var(--warning);background:rgba(245,166,35,0.14);border-color:rgba(245,166,35,0.4);}
+  .chip.critical{color:var(--negative);background:rgba(229,57,53,0.16);border-color:rgba(229,57,53,0.5);}
+  .chip.info{color:var(--info);background:rgba(33,150,243,0.14);border-color:rgba(33,150,243,0.4);}
+  .chip.neutral{color:var(--ink-secondary);background:rgba(255,255,255,0.06);}
+  .btn{
+    padding:9px 18px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:600;
+    transition:all .15s ease;
+  }
+  .btn:hover{background:var(--surface-3);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn-primary{background:var(--accent-grad);border:none;color:#07130c;box-shadow:0 0 18px rgba(0,166,81,0.35),0 0 18px rgba(33,150,243,0.25);}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-danger{background:rgba(229,57,53,0.15);border-color:rgba(229,57,53,0.5);color:var(--negative);}
+  .btn-ghost{background:transparent;}
+  input[type=text],input[type=password],select,textarea{
+    background:var(--surface-2);border:1px solid var(--border);color:var(--ink);
+    border-radius:8px;padding:8px 12px;font-size:13px;font-family:inherit;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--info);outline-offset:1px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;color:var(--ink-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+     padding:10px 12px;border-bottom:1px solid var(--grid);position:sticky;top:0;background:rgba(20,26,23,0.95);}
+  td{padding:10px 12px;border-bottom:1px solid var(--grid);color:var(--ink-secondary);font-variant-numeric:tabular-nums;}
+  tr:hover td{background:rgba(255,255,255,0.03);}
+  .num{text-align:right;}
+  .table-wrap{overflow:auto;border-radius:12px;border:1px solid var(--border);max-height:420px;}
+
+  /* ---------- Login ---------- */
+  #loginScreen{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+  .login-card{width:380px;padding:36px 32px;text-align:center;}
+  @keyframes pulseGlow{
+    0%,100%{box-shadow:0 0 18px rgba(0,166,81,0.45),0 0 6px rgba(33,150,243,0.3);}
+    50%{box-shadow:0 0 30px rgba(33,150,243,0.55),0 0 10px rgba(0,166,81,0.4);}
+  }
+  .brand-badge{
+    width:64px;height:64px;border-radius:16px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;background:var(--surface-2);animation:pulseGlow 3.2s ease-in-out infinite;
+  }
+  .brand-badge-img{width:100%;height:100%;object-fit:cover;display:block;}
+  .login-card h1{font-size:17px;margin:0 0 4px;}
+  .login-card p.sub{color:var(--ink-muted);font-size:12px;margin:0 0 24px;}
+  .field{text-align:left;margin-bottom:14px;}
+  .field label{display:block;font-size:11px;color:var(--ink-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;}
+  .field input{width:100%;}
+  #loginError{min-height:18px;color:var(--negative);font-size:12px;margin:8px 0 4px;}
+  .login-card .btn-primary{width:100%;margin-top:6px;padding:11px;font-size:14px;}
+
+  /* ---------- AI loading experience ---------- */
+  #loadingScreen{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 45%, rgba(0,166,81,0.10), rgba(11,15,13,0.94) 65%);
+    backdrop-filter:blur(4px);
+  }
+  .loading-content{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;}
+  .loading-ring{
+    position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center;
+    border-radius:50%;border:2px solid rgba(255,255,255,0.08);
+  }
+  .loading-ring::before, .loading-ring::after{
+    content:"";position:absolute;inset:-6px;border-radius:50%;
+    border:2px solid transparent;
+  }
+  .loading-ring::before{
+    border-top-color:var(--bcg-green);border-right-color:rgba(0,166,81,0.35);
+    animation:ringSpin 1.1s linear infinite;
+    filter:drop-shadow(0 0 6px rgba(0,166,81,0.65));
+  }
+  .loading-ring::after{
+    inset:-14px;border-bottom-color:var(--info);border-left-color:rgba(33,150,243,0.3);
+    animation:ringSpin 1.7s linear infinite reverse;
+    filter:drop-shadow(0 0 8px rgba(33,150,243,0.55));
+  }
+  .loading-orb{
+    width:52px;height:52px;border-radius:50%;background:var(--accent-grad);
+    animation:orbPulse 1.15s ease-in-out infinite;
+  }
+  @keyframes ringSpin{ to{ transform:rotate(360deg); } }
+  @keyframes orbPulse{
+    0%,100%{ transform:scale(0.88); box-shadow:0 0 16px rgba(0,166,81,0.5), 0 0 6px rgba(33,150,243,0.35); }
+    50%{ transform:scale(1.06); box-shadow:0 0 30px rgba(33,150,243,0.65), 0 0 14px rgba(0,166,81,0.55); }
+  }
+  .loading-title{
+    font-size:18px;font-weight:700;letter-spacing:.01em;
+    background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .loading-status{font-size:12px;color:var(--ink-muted);min-height:16px;transition:opacity .2s ease;}
+  .loading-bar{width:240px;height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;}
+  .loading-bar-fill{
+    height:100%;width:0%;border-radius:999px;background:var(--accent-grad);
+    box-shadow:0 0 10px rgba(0,166,81,0.6);
+    transition:width 1.5s cubic-bezier(.2,.7,.3,1);
+  }
+
+  /* ---------- App shell ---------- */
+  #app{position:relative;z-index:2;display:none;min-height:100vh;flex-direction:column;}
+  header.topbar{
+    display:flex;align-items:center;justify-content:space-between;padding:14px 28px;
+    border-bottom:1px solid var(--border);background:rgba(11,15,13,0.6);backdrop-filter:blur(8px);
+    position:sticky;top:0;z-index:10;
+  }
+  .topbar-left{display:flex;align-items:center;gap:12px;}
+  .topbar-left .logo{width:34px;height:34px;border-radius:10px;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;font-size:17px;animation:pulseGlow 3.2s ease-in-out infinite;}
+  .topbar-left .title{font-size:14px;font-weight:700;}
+  .topbar-left .title span{display:block;font-size:10px;color:var(--ink-muted);font-weight:500;}
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+  .user-pill{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-secondary);padding:6px 12px;border:1px solid var(--border);border-radius:999px;}
+  .avatar-dot{width:22px;height:22px;border-radius:50%;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#07130c;}
+
+  nav.tabs{display:flex;gap:4px;padding:0 28px;border-bottom:1px solid var(--border);background:rgba(11,15,13,0.4);}
+  nav.tabs button{
+    background:transparent;border:none;color:var(--ink-muted);padding:14px 18px;font-size:13px;font-weight:600;
+    border-bottom:2px solid transparent;
+  }
+  nav.tabs button.active{color:var(--ink);border-bottom-color:var(--bcg-green);}
+  nav.tabs button:hover{color:var(--ink);}
+
+  main{flex:1;padding:28px;max-width:1320px;margin:0 auto;width:100%;}
+  .tabpanel{display:none;}
+  .tabpanel.active{display:block;}
+
+  .banner{
+    text-align:center;padding:32px 20px;border-radius:20px;margin-bottom:24px;position:relative;overflow:hidden;
+    background:radial-gradient(circle at 50% 0%, rgba(0,166,81,0.16), transparent 60%), var(--surface);
+    border:1px solid var(--border);
+  }
+  .banner h1{
+    font-size:26px;margin:0 0 6px;background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:.01em;
+  }
+  .banner p{color:var(--ink-muted);font-size:13px;margin:0 0 18px;}
+  .banner-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .seg button{padding:7px 16px;font-size:12px;font-weight:600;color:var(--ink-muted);background:var(--surface-2);border:none;}
+  .seg button.active{background:var(--bcg-green);color:#07130c;}
+
+  .toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+  .upload-box{display:flex;align-items:center;gap:8px;}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .kpi-card{padding:18px;position:relative;overflow:hidden;}
+  .kpi-card .label{font-size:11px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+  .kpi-card .value{font-size:26px;font-weight:700;margin-bottom:6px;}
+  .kpi-card .story{font-size:12px;color:var(--ink-secondary);line-height:1.4;}
+
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin:30px 0 12px;}
+  .section-title h2{font-size:16px;margin:0;}
+  .section-title .sub{font-size:12px;color:var(--ink-muted);margin-top:2px;}
+
+  .filters-row{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:18px;}
+  .filters-row .field{margin-bottom:0;}
+
+  .chart-card{padding:18px;margin-bottom:16px;}
+  .chart-card h3{font-size:18px;font-weight:700;margin:0 0 6px;}
+  .chart-card .legend{display:flex;gap:14px;font-size:11px;color:var(--ink-muted);margin-bottom:10px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:5px;}
+  .swatch{width:10px;height:10px;border-radius:3px;display:inline-block;}
+
+  .narrative-card{padding:24px;position:relative;}
+  .narrative-hero{
+    border:1px solid rgba(0,166,81,0.4);
+    box-shadow:0 0 0 1px rgba(33,150,243,0.15) inset, 0 10px 40px rgba(0,166,81,0.12);
+  }
+  .narrative-hero .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--info);font-weight:700;margin-bottom:6px;}
+  .narrative-output{border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:14px;background:var(--surface-2);}
+  .narrative-output h4{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--info);margin:14px 0 4px;}
+  .narrative-output h4:first-child{margin-top:0;}
+  .narrative-output p{font-size:15px;color:var(--ink-secondary);line-height:1.55;margin:0;}
+  .narrative-actions{display:flex;gap:10px;margin-top:16px;}
+  .ai-tag{font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(33,150,243,0.18);color:var(--info);font-weight:700;letter-spacing:.03em;}
+
+  .facecards{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;margin-top:16px;}
+  .facecard{text-align:center;width:120px;}
+  .facecard .round{
+    width:78px;height:78px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:700;color:#07130c;background:var(--accent-grad);box-shadow:0 0 16px rgba(0,166,81,0.3);
+  }
+  .facecard .name{font-size:12px;font-weight:700;}
+  .facecard .role{font-size:11px;color:var(--ink-muted);margin:2px 0 6px;}
+  .facecard a{font-size:11px;}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:100;}
+  .modal{width:420px;padding:24px;max-height:86vh;overflow:auto;}
+  .modal h3{margin:0 0 6px;font-size:15px;}
+  .modal p{font-size:12px;color:var(--ink-muted);line-height:1.5;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap;}
+
+  .toast{
+    position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:10px;z-index:200;font-size:13px;
+    background:var(--surface-3);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .flag-cell{display:flex;gap:6px;flex-wrap:wrap;}
+  .empty-note{color:var(--ink-muted);font-size:12px;padding:20px;text-align:center;}
+
+  [contenteditable="true"]{outline:1px dashed rgba(255,255,255,0.15);border-radius:4px;padding:2px 4px;}
+  [contenteditable="true"]:focus{outline:1px solid var(--info);}
+
+  /* ---------- Leadership Attention board ---------- */
+  .actions-board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .actions-col{border-radius:16px;padding:14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);min-height:140px;}
+  .actions-col-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  .actions-col-header h3{margin:0;font-size:14px;letter-spacing:.02em;}
+  .actions-col.critical .actions-col-header h3{color:var(--negative);}
+  .actions-col.high .actions-col-header h3{color:var(--warning);}
+  .actions-col.medium .actions-col-header h3{color:var(--sand);}
+  .action-card{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;}
+  .action-card .cc-name{font-weight:700;font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;}
+  .action-card .email-btn{background:rgba(33,150,243,0.14);border:1px solid rgba(33,150,243,0.4);color:var(--info);font-size:14px;padding:3px 8px;border-radius:8px;line-height:1;}
+  .action-card select{width:100%;margin-top:8px;}
+  .action-card .rec-text{font-size:12px;color:var(--ink-secondary);line-height:1.5;margin:8px 0;}
+  .action-card .card-controls{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;}
+  .action-card .card-controls select{width:auto;flex:1;}
+
+  @media (max-width:900px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    .actions-board{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<canvas id="neuralCanvas"></canvas>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen">
+  <div class="glass login-card">
+    <div class="brand-badge"><img src="bcg-logo.png" alt="BCG" class="brand-badge-img"></div>
+    <h1>Budget Variance Narrative Generator</h1>
+    <p class="sub">&amp; Tracking Dashboard — Senior Leadership Access</p>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="e.g. Chhabra Sumit" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••" autocomplete="current-password">
+    </div>
+    <div id="loginError"></div>
+    <button class="btn btn-primary" id="loginBtn">Sign In</button>
+  </div>
+</div>
+
+<!-- ============ AI LOADING EXPERIENCE ============ -->
+<div id="loadingScreen" class="hidden">
+  <div class="loading-content">
+    <div class="loading-ring"><div class="loading-orb"></div></div>
+    <div class="loading-title">Preparing Your Executive Dashboard</div>
+    <div class="loading-status" id="loadingStatusText">Authenticating credentials…</div>
+    <div class="loading-bar"><div class="loading-bar-fill" id="loadingBarFill"></div></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">🧠</div>
+      <div class="title">Budget Variance Narrative Generator<span>AI-assisted FP&amp;A tracking dashboard</span></div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost" id="settingsBtn" title="AI settings">⚙ AI Settings</button>
+      <div class="user-pill"><span class="avatar-dot" id="userInitials"></span><span id="userNameLabel"></span></div>
+      <button class="btn" id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabNav">
+    <button data-tab="exec" class="active">Executive Summary</button>
+    <button data-tab="financebp">Finance BP Section</button>
+    <button data-tab="tracking">Tracking</button>
+    <button data-tab="actions">Actions</button>
+  </nav>
+
+  <main>
+    <!-- ============ EXECUTIVE SUMMARY ============ -->
+    <section class="tabpanel active" id="tab-exec">
+      <div class="banner">
+        <h1>Budget Variance Narrative Generator &amp; Tracking Dashboard</h1>
+        <p>Executive Summary — synthesized from Budget vs. Actuals data across all cost centers</p>
+        <div class="banner-controls">
+          <div class="seg" id="scopeToggle">
+            <button data-scope="ytd" class="active">YTD</button>
+            <button data-scope="month">By Month</button>
+          </div>
+          <select id="monthPicker" class="hidden"></select>
+        </div>
+      </div>
+
+      <div class="toprow">
+        <div>
+          <div class="section-title" style="margin:0;"><h2>Headline Numbers</h2></div>
+          <div class="sub" style="color:var(--ink-muted);font-size:12px;">Scope: <span id="scopeLabel">YTD</span></div>
+        </div>
+        <div class="upload-box">
+          <input type="file" id="csvUpload" accept=".csv" class="hidden">
+          <button class="btn" id="uploadBtn">⭱ Upload Budget vs Actuals (CSV)</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="section-title">
+        <div><h2>Budget, Actuals &amp; Variance by Cost Center</h2><div class="sub">Flagged rows show the highest variance in $ and in %</div></div>
+      </div>
+      <div class="table-wrap"><table id="costCentreTable"></table></div>
+
+      <div class="section-title">
+        <div><h2>3-Month Forecast by Cost Center</h2><div class="sub">Simple linear trend on Actuals · moving average on Budget</div></div>
+        <button class="btn" id="forecastToggleBtn">Show details ▸</button>
+      </div>
+      <div id="forecastDetails" class="hidden">
+        <div class="table-wrap"><table id="forecastTable"></table></div>
+        <div class="glass narrative-output" style="margin-top:14px;padding:18px;">
+          <span class="ai-tag">🤖 AI COMMENTARY</span>
+          <div id="forecastCommentary" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="section-title"><div><h2>Have questions or feedback?</h2><div class="sub">Please write to our team members below</div></div></div>
+      <div class="glass" style="padding:24px;">
+        <div class="facecards" id="faceCards"></div>
+      </div>
+    </section>
+
+    <!-- ============ FINANCE BP SECTION ============ -->
+    <section class="tabpanel" id="tab-financebp">
+      <div class="section-title"><div><h2>Finance BP Section</h2><div class="sub">Filter by cost center and month to drill into a specific view</div></div></div>
+      <div class="filters-row glass" style="padding:16px;">
+        <div class="field"><label>Cost Centre</label><select id="fbpCostCentre"></select></div>
+        <div class="field"><label>Month</label><select id="fbpMonth"></select></div>
+      </div>
+
+      <div class="narrative-card glass narrative-hero" style="margin-top:18px;">
+        <div class="eyebrow">🤖 Primary Insight — AI-Generated Narrative</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h3 style="margin:0;font-size:20px;">Narrative</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="genNarrativeBtn" style="font-size:14px;padding:12px 22px;">✨ Generate AI based narrative</button>
+            <button class="btn" id="downloadPptBtn" title="Requires an approved narrative for the current filters">⭳ Download as PowerPoint</button>
+          </div>
+        </div>
+        <div id="narrativeStatus" style="font-size:11px;color:var(--ink-muted);margin-top:8px;"></div>
+        <div id="narrativeOutputWrap" class="hidden">
+          <div class="narrative-output" id="narrativeOutput"></div>
+          <div class="narrative-actions" id="narrativeDecisionActions">
+            <button class="btn btn-primary" id="acceptNarrativeBtn">✓ Accept &amp; Approve</button>
+            <button class="btn" id="editNarrativeBtn">✎ Edit &amp; Input</button>
+          </div>
+          <div id="editNarrativeBox" class="hidden" style="margin-top:14px;">
+            <textarea id="manualNarrativeText" rows="6" style="width:100%;"></textarea>
+            <div class="narrative-actions">
+              <button class="btn btn-primary" id="approveManualBtn">✓ Approve</button>
+            </div>
+          </div>
+          <div id="finalNarrativeBox" class="hidden" style="margin-top:14px;">
+            <span class="chip good">✓ Final narrative approved</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="fbpKpiGrid" style="margin-top:18px;"></div>
+
+      <div class="chart-card glass">
+        <h3>Budget vs. Actual ($) — incl. 3-month forecast</h3>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--info)"></span>Budget</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--bcg-green)"></span>Actual</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--gray-forecast)"></span>Forecast</span>
+        </div>
+        <div id="chartBudgetActual"></div>
+      </div>
+
+      <div class="chart-card glass">
+        <h3>Variance % by Period</h3>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--positive)"></span>Favorable (under budget)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--negative)"></span>Unfavorable (over budget)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--gray-forecast)"></span>Forecast</span>
+        </div>
+        <div id="chartVariancePct"></div>
+      </div>
+    </section>
+
+    <!-- ============ TRACKING ============ -->
+    <section class="tabpanel" id="tab-tracking">
+      <div class="section-title">
+        <div><h2>Narrative Tracking Log</h2><div class="sub">AI-generated drafts, manual inputs, and final approved narratives</div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="exportLogsBtn">⭳ Export JSON</button>
+          <button class="btn btn-danger" id="clearLogsBtn">🗑 Clear All (Admin only)</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="logsTable"></table></div>
+
+      <div class="section-title" style="margin-top:34px;">
+        <div><h2>Access Error Log</h2><div class="sub">Failed logins and access errors</div></div>
+        <button class="btn" id="exportErrorsBtn">⭳ Export JSON</button>
+      </div>
+      <div class="table-wrap"><table id="errorsTable"></table></div>
+    </section>
+
+    <!-- ============ ACTIONS ============ -->
+    <section class="tabpanel" id="tab-actions">
+      <div class="section-title"><div><h2>Leadership Attention</h2><div class="sub">Grouped by YTD variance severity (3-month forecast shown for reference only) — click text to edit, ✉ to draft an email</div></div>
+        <button class="btn" id="addActionBtn">+ Add Card</button>
+      </div>
+      <div class="actions-board" id="actionsBoard"></div>
+    </section>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+
+<script src="pptxgen.bundle.js"></script>
+<script>
+/* ============================================================
+   DATA
+   ============================================================ */
+const USERS = [
+  {name:"Chhabra Sumit", access:"Full Access", password:"1236"},
+  {name:"Gupta Richa", access:"Full Access", password:"1237"},
+  {name:"Vedula Sushma", access:"Exclude Actions tab", password:"1238"},
+  {name:"Bernal Hector", access:"Exclude Actions tab", password:"1239"}
+];
+
+const EXPECTED_COLUMNS = ["Cost Centre","Period","Budget ($)","Actual ($)","Variance ($)","Variance %"];
+
+const RAW_BUDGET_DATA = [
+["IT-Operations","Jan-24",120000,118400],
+["IT-Operations","Feb-24",120000,134200],
+["IT-Operations","Mar-24",120000,141000],
+["Marketing","Jan-24",80000,76500],
+["Marketing","Feb-24",80000,94300],
+["Marketing","Mar-24",80000,81200],
+["Finance","Jan-24",55000,54100],
+["Finance","Feb-24",55000,57800],
+["Finance","Mar-24",55000,63400],
+["HR","Jan-24",200000,198200],
+["HR","Feb-24",200000,201500],
+["HR","Mar-24",200000,224000],
+["Legal","Jan-24",40000,28500],
+["Legal","Feb-24",40000,31200],
+["Legal","Mar-24",40000,67000],
+["Travel","Jan-24",30000,29100],
+["Travel","Feb-24",30000,28300],
+["Travel","Mar-24",30000,41800],
+["Admin","Jan-24",15000,14200],
+["Admin","Feb-24",15000,15600],
+["Admin","Mar-24",15000,16100],
+["IT-Infrastructure","Jan-24",90000,88500],
+["IT-Infrastructure","Feb-24",90000,91200],
+["IT-Infrastructure","Mar-24",90000,107000]
+];
+
+const TEAM_CONTACTS = [
+  {name:"Hector Bernal", role:"Head", email:"hector.bernal@bcg.com"},
+  {name:"Richa Gupta", role:"Director", email:"gupta.richa@bcg.com"},
+  {name:"James J", role:"Senior Manager", email:"james.j@bcg.com"},
+  {name:"Adam B", role:"Senior Manager", email:"adam.b@bcg.com"}
+];
+
+const MONTHS = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+const MONTH_NAMES = Object.keys(MONTHS);
+const NARRATIVE_THRESHOLD = 0.10;
+
+function rowsToRecords(rows){
+  return rows.map(r=>{
+    const budget = Number(r[2]), actual = Number(r[3]);
+    const variance = actual - budget;
+    const variancePct = budget !== 0 ? variance/budget : 0;
+    return {costCentre:r[0], period:r[1], budget, actual, variance, variancePct};
+  });
+}
+
+function periodSortKey(period){
+  const [mon, yr] = period.split("-");
+  return Number(yr)*12 + (MONTHS[mon] ?? 0);
+}
+
+function nextPeriod(period, offset){
+  const [mon, yr] = period.split("-");
+  let idx = MONTHS[mon] + offset;
+  let year = Number(yr);
+  while(idx > 11){ idx -= 12; year += 1; }
+  return MONTH_NAMES[idx] + "-" + String(year).padStart(2,"0");
+}
+
+function fmtMoney(n){
+  const sign = n < 0 ? "-" : "";
+  return sign + "$" + Math.abs(Math.round(n)).toLocaleString("en-US");
+}
+function fmtPct(n){
+  const sign = n > 0 ? "+" : "";
+  return sign + (n*100).toFixed(1) + "%";
+}
+function varianceStatus(pct){
+  const a = Math.abs(pct);
+  if(a >= 0.25) return "critical";
+  if(a >= 0.10) return "serious";
+  if(a >= 0.05) return "warning";
+  return "good";
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const State = {
+  currentUser: null,
+  budgetData: loadJSON("bvd_budget_data", null) || rowsToRecords(RAW_BUDGET_DATA),
+  logs: loadJSON("bvd_logs", []),
+  errors: loadJSON("bvd_errors", []),
+  actions: loadJSON("bvd_actions", null),
+  execScope: "ytd",
+  execMonth: null,
+  fbpCostCentre: "All",
+  fbpMonth: "All",
+  pendingNarrative: null
+};
+
+function loadJSON(key, fallback){
+  try{
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  }catch(e){ return fallback; }
+}
+function saveJSON(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+}
+function persistBudget(){ saveJSON("bvd_budget_data", State.budgetData); }
+function persistLogs(){ saveJSON("bvd_logs", State.logs); }
+function persistErrors(){ saveJSON("bvd_errors", State.errors); }
+function persistActions(){ saveJSON("bvd_actions", State.actions); }
+
+function costCentres(){
+  return [...new Set(State.budgetData.map(r=>r.costCentre))];
+}
+function periods(){
+  return [...new Set(State.budgetData.map(r=>r.period))].sort((a,b)=>periodSortKey(a)-periodSortKey(b));
+}
+
+/* ============================================================
+   NEURAL NETWORK BACKGROUND — bright, "AI ready" look
+   ============================================================ */
+(function neuralBg(){
+  const canvas = document.getElementById("neuralCanvas");
+  const ctx = canvas.getContext("2d");
+  let w,h,nodes=[];
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  function initNodes(){
+    const count = Math.min(110, Math.floor((w*h)/14000));
+    nodes = Array.from({length:count}, (_,i)=>({
+      x:Math.random()*w, y:Math.random()*h,
+      vx:(Math.random()-0.5)*0.45, vy:(Math.random()-0.5)*0.45,
+      r:Math.random()*1.8+1.1,
+      hub: i % 9 === 0
+    }));
+  }
+  function tick(t){
+    ctx.clearRect(0,0,w,h);
+    for(const n of nodes){
+      n.x += n.vx; n.y += n.vy;
+      if(n.x<0||n.x>w) n.vx*=-1;
+      if(n.y<0||n.y>h) n.vy*=-1;
+    }
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const a=nodes[i], b=nodes[j];
+        const d = Math.hypot(a.x-b.x, a.y-b.y);
+        if(d < 170){
+          const alpha = 0.30*(1-d/170);
+          const mix = (a.hub||b.hub) ? "33,150,243" : "0,166,81";
+          ctx.strokeStyle = "rgba("+mix+","+alpha+")";
+          ctx.lineWidth = (a.hub||b.hub) ? 1.4 : 1;
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+        }
+      }
+    }
+    for(const n of nodes){
+      const pulse = 0.65 + 0.35*Math.sin((t||0)/900 + n.x);
+      ctx.beginPath();
+      ctx.shadowBlur = n.hub ? 14 : 7;
+      ctx.shadowColor = n.hub ? "rgba(33,150,243,0.9)" : "rgba(0,166,81,0.85)";
+      ctx.fillStyle = n.hub ? "rgba(90,180,255,"+pulse+")" : "rgba(70,220,150,"+pulse+")";
+      ctx.arc(n.x,n.y,n.hub?n.r*2.1:n.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener("resize", ()=>{ resize(); initNodes(); });
+  resize(); initNodes(); requestAnimationFrame(tick);
+})();
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+function logError(username, type, details){
+  State.errors.unshift({
+    ts: new Date().toISOString(),
+    username: username || "(blank)",
+    type, details
+  });
+  persistErrors();
+}
+
+document.getElementById("loginBtn").addEventListener("click", attemptLogin);
+document.getElementById("loginPass").addEventListener("keydown", e=>{ if(e.key==="Enter") attemptLogin(); });
+document.getElementById("loginUser").addEventListener("keydown", e=>{ if(e.key==="Enter") attemptLogin(); });
+
+function attemptLogin(){
+  const uEl = document.getElementById("loginUser");
+  const pEl = document.getElementById("loginPass");
+  const username = uEl.value.trim();
+  const password = pEl.value;
+  const errEl = document.getElementById("loginError");
+  const user = USERS.find(u => u.name.toLowerCase() === username.toLowerCase());
+
+  if(!user){
+    errEl.textContent = "User Not Found";
+    logError(username, "Unknown User", "No matching username in User Login records.");
+    return;
+  }
+  if(user.password !== password){
+    errEl.textContent = "Incorrect password. Please type the password again.";
+    logError(username, "Incorrect Password", "Password did not match for this username.");
+    pEl.value = "";
+    pEl.focus();
+    return;
+  }
+  errEl.textContent = "";
+  State.currentUser = user;
+  const initials = user.name.split(" ").map(p=>p[0]).join("").slice(0,2).toUpperCase();
+  document.getElementById("userInitials").textContent = initials;
+  document.getElementById("userNameLabel").textContent = user.name + " · " + user.access;
+  document.querySelector('nav.tabs button[data-tab="actions"]').style.display = user.access === "Exclude Actions tab" ? "none" : "";
+
+  document.getElementById("loginScreen").style.display = "none";
+  runLoadingSequence(()=>{
+    document.getElementById("app").style.display = "flex";
+    bootstrapApp();
+  });
+}
+
+function runLoadingSequence(onComplete){
+  const screen = document.getElementById("loadingScreen");
+  const statusEl = document.getElementById("loadingStatusText");
+  const barFill = document.getElementById("loadingBarFill");
+  const messages = [
+    "Authenticating credentials…",
+    "Loading budget vs. actuals data…",
+    "Calibrating AI narrative engine…",
+    "Finalizing executive dashboard…"
+  ];
+  const totalMs = 1500;
+  const step = totalMs / messages.length;
+
+  screen.classList.remove("hidden");
+  barFill.style.width = "0%";
+  statusEl.textContent = messages[0];
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ barFill.style.width = "100%"; }));
+
+  messages.forEach((msg, i)=>{
+    if(i===0) return;
+    setTimeout(()=>{
+      statusEl.style.opacity = 0;
+      setTimeout(()=>{ statusEl.textContent = msg; statusEl.style.opacity = 1; }, 100);
+    }, i*step);
+  });
+
+  setTimeout(()=>{
+    screen.classList.add("hidden");
+    barFill.style.width = "0%";
+    onComplete();
+  }, totalMs + 150);
+}
+
+document.getElementById("logoutBtn").addEventListener("click", ()=>{
+  location.reload();
+});
+
+/* ============================================================
+   TABS
+   ============================================================ */
+document.getElementById("tabNav").addEventListener("click", (e)=>{
+  const btn = e.target.closest("button[data-tab]");
+  if(!btn) return;
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".tabpanel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("tab-"+btn.dataset.tab).classList.add("active");
+});
+
+/* ============================================================
+   FORECAST ENGINE
+   ============================================================ */
+function computeForecast(costCentre, horizon){
+  const rows = State.budgetData
+    .filter(r=>r.costCentre===costCentre)
+    .sort((a,b)=>periodSortKey(a.period)-periodSortKey(b.period));
+  if(rows.length===0) return null;
+
+  const n = rows.length;
+  const avgBudget = rows.reduce((s,r)=>s+r.budget,0)/n;
+
+  const xs = rows.map((_,i)=>i+1);
+  const ys = rows.map(r=>r.actual);
+  const xMean = xs.reduce((a,b)=>a+b,0)/n;
+  const yMean = ys.reduce((a,b)=>a+b,0)/n;
+  let num=0, den=0;
+  for(let i=0;i<n;i++){ num += (xs[i]-xMean)*(ys[i]-yMean); den += (xs[i]-xMean)**2; }
+  const slope = den===0 ? 0 : num/den;
+  const intercept = yMean - slope*xMean;
+
+  const lastPeriod = rows[n-1].period;
+  const monthsOut = [];
+  for(let k=1;k<=horizon;k++){
+    const x = n+k;
+    const expectedActual = intercept + slope*x;
+    monthsOut.push({
+      period: nextPeriod(lastPeriod, k),
+      expectedBudget: avgBudget,
+      expectedActual: Math.max(0, expectedActual)
+    });
+  }
+  const sumBudget = monthsOut.reduce((s,m)=>s+m.expectedBudget,0);
+  const sumActual = monthsOut.reduce((s,m)=>s+m.expectedActual,0);
+  const variance = sumActual - sumBudget;
+  const variancePct = sumBudget!==0 ? variance/sumBudget : 0;
+  return {costCentre, months:monthsOut, expectedBudget:sumBudget, expectedActual:sumActual, variance, variancePct, slope};
+}
+
+/* ============================================================
+   EXECUTIVE SUMMARY
+   ============================================================ */
+function scopedRows(scope, month){
+  if(scope==="month" && month) return State.budgetData.filter(r=>r.period===month);
+  return State.budgetData; // YTD = all periods present
+}
+
+function aggregateByCostCentre(rows){
+  const map = {};
+  for(const r of rows){
+    if(!map[r.costCentre]) map[r.costCentre] = {costCentre:r.costCentre, budget:0, actual:0};
+    map[r.costCentre].budget += r.budget;
+    map[r.costCentre].actual += r.actual;
+  }
+  return Object.values(map).map(m=>{
+    const variance = m.actual - m.budget;
+    const variancePct = m.budget!==0 ? variance/m.budget : 0;
+    return {...m, variance, variancePct};
+  });
+}
+
+function renderScopeControls(){
+  const monthPicker = document.getElementById("monthPicker");
+  monthPicker.innerHTML = periods().map(p=>`<option value="${p}">${p}</option>`).join("");
+  if(!State.execMonth) State.execMonth = periods()[periods().length-1];
+  monthPicker.value = State.execMonth;
+}
+
+document.getElementById("scopeToggle").addEventListener("click", (e)=>{
+  const btn = e.target.closest("button[data-scope]");
+  if(!btn) return;
+  State.execScope = btn.dataset.scope;
+  document.querySelectorAll("#scopeToggle button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("monthPicker").classList.toggle("hidden", State.execScope!=="month");
+  document.getElementById("scopeLabel").textContent = State.execScope==="ytd" ? "YTD" : State.execMonth;
+  renderExecSummary();
+});
+document.getElementById("monthPicker").addEventListener("change", (e)=>{
+  State.execMonth = e.target.value;
+  document.getElementById("scopeLabel").textContent = State.execMonth;
+  renderExecSummary();
+});
+
+function renderKpiGrid(rows){
+  const totalBudget = rows.reduce((s,r)=>s+r.budget,0);
+  const totalActual = rows.reduce((s,r)=>s+r.actual,0);
+  const variance = totalActual - totalBudget;
+  const variancePct = totalBudget!==0 ? variance/totalBudget : 0;
+  const status = varianceStatus(variancePct);
+  const overUnder = variance >= 0 ? "over" : "under";
+
+  const cards = [
+    {label:"Budget", value:fmtMoney(totalBudget), story:`Planned spend across ${costCentres().length} cost centers for the selected scope.`},
+    {label:"Actual", value:fmtMoney(totalActual), story:`Actual spend recorded so far, ${overUnder} plan by ${fmtMoney(Math.abs(variance))}.`},
+    {label:"Variance ($)", value:fmtMoney(variance), story: variance>=0 ? "Spending is running ahead of budget." : "Spending is running below budget."},
+    {label:"Variance (%)", value:fmtPct(variancePct), story: `Overall variance is classified as <b>${status}</b> based on magnitude.`}
+  ];
+  document.getElementById("kpiGrid").innerHTML = cards.map(c=>`
+    <div class="glass kpi-card">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+      <div class="story">${c.story}</div>
+    </div>`).join("");
+}
+
+function renderCostCentreTable(rows){
+  const agg = aggregateByCostCentre(rows);
+  let maxAbsVarCC = null, maxAbsVal = -1;
+  let maxPctCC = null, maxPctVal = -1;
+  for(const a of agg){
+    if(Math.abs(a.variance) > maxAbsVal){ maxAbsVal = Math.abs(a.variance); maxAbsVarCC = a.costCentre; }
+    if(Math.abs(a.variancePct) > maxPctVal){ maxPctVal = Math.abs(a.variancePct); maxPctCC = a.costCentre; }
+  }
+  const head = `<tr><th>Cost Centre</th><th class="num">Budget</th><th class="num">Actual</th><th class="num">Variance ($)</th><th class="num">Variance %</th><th>Flag</th></tr>`;
+  const body = agg.sort((a,b)=>Math.abs(b.variance)-Math.abs(a.variance)).map(a=>{
+    const status = varianceStatus(a.variancePct);
+    const flags = [];
+    if(a.costCentre===maxAbsVarCC) flags.push(`<span class="chip critical">⚑ Highest $ Variance</span>`);
+    if(a.costCentre===maxPctCC) flags.push(`<span class="chip warning">⚑ Highest % Variance</span>`);
+    return `<tr>
+      <td>${a.costCentre}</td>
+      <td class="num">${fmtMoney(a.budget)}</td>
+      <td class="num">${fmtMoney(a.actual)}</td>
+      <td class="num">${fmtMoney(a.variance)}</td>
+      <td class="num"><span class="chip ${status}">${fmtPct(a.variancePct)}</span></td>
+      <td><div class="flag-cell">${flags.join("") || "—"}</div></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("costCentreTable").innerHTML = head + body;
+}
+
+document.getElementById("forecastToggleBtn").addEventListener("click", ()=>{
+  const box = document.getElementById("forecastDetails");
+  const willShow = box.classList.contains("hidden");
+  box.classList.toggle("hidden");
+  document.getElementById("forecastToggleBtn").textContent = willShow ? "Hide details ▾" : "Show details ▸";
+});
+
+function renderForecastSection(){
+  const forecasts = costCentres().map(cc=>computeForecast(cc,3));
+  const head = `<tr><th>Cost Centre</th><th class="num">Expected Budget (3mo)</th><th class="num">Expected Actual (3mo)</th><th class="num">Forecast Variance</th><th class="num">Forecast Variance %</th></tr>`;
+  const body = forecasts.map(f=>`<tr>
+      <td>${f.costCentre}</td>
+      <td class="num">${fmtMoney(f.expectedBudget)}</td>
+      <td class="num">${fmtMoney(f.expectedActual)}</td>
+      <td class="num">${fmtMoney(f.variance)}</td>
+      <td class="num"><span class="chip ${varianceStatus(f.variancePct)}">${fmtPct(f.variancePct)}</span></td>
+    </tr>`).join("");
+  document.getElementById("forecastTable").innerHTML = head + body;
+
+  const flagged = forecasts.filter(f=>Math.abs(f.variancePct)>NARRATIVE_THRESHOLD).sort((a,b)=>Math.abs(b.variancePct)-Math.abs(a.variancePct));
+  const clear = forecasts.filter(f=>Math.abs(f.variancePct)<=NARRATIVE_THRESHOLD);
+
+  const headline = flagged.length===0
+    ? "All cost centres are projected to stay within a normal range over the next three months — nothing above the 10% variance threshold."
+    : `${flagged.map(f=>`${f.costCentre} (${fmtPct(f.variancePct)})`).join(", ")} ${flagged.length>1?"are":"is"} projected to exceed the 10% variance threshold over the next three months based on current trend.`;
+  const drivers = flagged.length===0
+    ? `Projections use a simple linear trend applied to the last ${periods().length} months of actuals; no cost centre shows a trend sharp enough to breach the 10% threshold.`
+    : `The projection is driven by the trend in recent actuals${clear.length?`; ${clear.map(f=>f.costCentre).join(", ")} remain within range`:""}. This is a trend-based projection from limited history, not a forecast commitment.`;
+  const risk = flagged.length===0
+    ? "No risk flag — projected variance remains below the 10% escalation threshold for every cost centre."
+    : `Risk flag raised for ${flagged.map(f=>f.costCentre).join(", ")} given projected variance above 10%.`;
+  const action = flagged.length===0
+    ? "No action required; continue routine monitoring at the next reporting cycle."
+    : "Recommend confirming with the relevant cost centre owner(s) whether the projected driver is one-off or structural before the next planning cycle.";
+
+  document.getElementById("forecastCommentary").innerHTML = `
+    <h4>Headline</h4><p>${headline}</p>
+    <h4>Top Drivers</h4><p>${drivers}</p>
+    <h4>Risk Flag</h4><p>${risk}</p>
+    <h4>Recommended Action</h4><p>${action}</p>
+  `;
+}
+
+function renderFaceCards(){
+  document.getElementById("faceCards").innerHTML = TEAM_CONTACTS.map(p=>{
+    const initials = p.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+    return `<div class="facecard">
+      <div class="round">${initials}</div>
+      <div class="name">${p.name}</div>
+      <div class="role">${p.role}</div>
+      <a href="mailto:${p.email}">${p.email}</a>
+    </div>`;
+  }).join("");
+}
+
+function renderExecSummary(){
+  renderScopeControls();
+  const rows = scopedRows(State.execScope, State.execMonth);
+  renderKpiGrid(rows);
+  renderCostCentreTable(rows);
+  renderForecastSection();
+  renderFaceCards();
+}
+
+/* ---- CSV upload ---- */
+document.getElementById("uploadBtn").addEventListener("click", ()=>document.getElementById("csvUpload").click());
+document.getElementById("csvUpload").addEventListener("change", (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = parseCSV(reader.result);
+      const header = parsed[0].map(h=>h.trim());
+      const matches = EXPECTED_COLUMNS.every((c,i)=>header[i] && header[i].toLowerCase()===c.toLowerCase());
+      if(!matches){
+        showModal("Format doesn't match", `<p>This file's columns don't match the expected schema. Please fix the header row and re-upload.</p>
+          <p style="margin-top:10px;"><b>Expected:</b><br>${EXPECTED_COLUMNS.join(", ")}</p>
+          <p style="margin-top:10px;"><b>Found:</b><br>${header.join(", ")}</p>`, [{label:"OK", primary:true}]);
+        e.target.value = "";
+        return;
+      }
+      const dataRows = parsed.slice(1).filter(r=>r.length>=4 && r[0]);
+      const records = dataRows.map(r=>{
+        const budget = Number(String(r[2]).replace(/[$,]/g,""));
+        const actual = Number(String(r[3]).replace(/[$,]/g,""));
+        const variance = actual - budget;
+        const variancePct = budget!==0 ? variance/budget : 0;
+        return {costCentre:r[0].trim(), period:r[1].trim(), budget, actual, variance, variancePct};
+      });
+      State.budgetData = records;
+      persistBudget();
+      State.execMonth = null;
+      State.actions = null;
+      renderExecSummary();
+      renderFbpFilters();
+      renderFinanceBP();
+      renderActionsBoard();
+      showToast("Budget vs Actuals data updated from upload.");
+    }catch(err){
+      showModal("Upload failed", `<p>Could not parse this file as CSV. Please check the format and try again.</p>`, [{label:"OK", primary:true}]);
+    }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function parseCSV(text){
+  return text.trim().split(/\r?\n/).map(line=>line.split(",").map(c=>c.trim().replace(/^"|"$/g,"")));
+}
+
+/* ============================================================
+   MODALS / TOAST
+   ============================================================ */
+function showModal(title, bodyHtml, buttons){
+  const root = document.getElementById("modalRoot");
+  const id = "modal_"+Date.now();
+  root.innerHTML = `<div class="modal-backdrop" id="${id}">
+    <div class="glass modal">
+      <h3>${title}</h3>
+      ${bodyHtml}
+      <div class="modal-actions" id="${id}_actions"></div>
+    </div>
+  </div>`;
+  const actionsEl = document.getElementById(id+"_actions");
+  buttons.forEach(b=>{
+    const btn = document.createElement("button");
+    btn.className = "btn " + (b.primary ? "btn-primary" : "");
+    btn.textContent = b.label;
+    btn.onclick = ()=>{ root.innerHTML=""; if(b.onClick) b.onClick(); };
+    actionsEl.appendChild(btn);
+  });
+}
+function showToast(msg){
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 3200);
+}
+function copyTextareaFallback(textareaEl){
+  textareaEl.select();
+  textareaEl.setSelectionRange(0, 999999);
+  try{ return document.execCommand("copy"); }catch(e){ return false; }
+}
+function copyToClipboard(text, textareaEl){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast("Copied to clipboard.")).catch(()=>{
+      if(copyTextareaFallback(textareaEl)) showToast("Copied to clipboard.");
+    });
+  }else if(copyTextareaFallback(textareaEl)){
+    showToast("Copied to clipboard.");
+  }
+}
+
+/* ============================================================
+   AI SETTINGS
+   ============================================================ */
+document.getElementById("settingsBtn").addEventListener("click", ()=>{
+  const key = localStorage.getItem("bvd_claude_key") || "";
+  showModal("AI Settings", `
+    <p>Optional: paste an Anthropic API key to generate live narratives with Claude. The key is stored only in <b>this browser's</b> local storage and sent directly from your browser to Anthropic's API — it is never written into this file or sent anywhere else.</p>
+    <p style="color:var(--warning);">This direct-from-browser pattern is for local prototyping only. For a shared or production deployment, proxy the call through a backend so the key is never exposed client-side.</p>
+    <div class="field" style="margin-top:14px;"><label>Anthropic API Key</label><input type="password" id="apiKeyInput" style="width:100%;" placeholder="${key ? "•••••••• (saved)" : "sk-ant-..."}"></div>
+    <p style="font-size:11px;">Leave blank and save to clear. Without a key, narratives are generated with a built-in simulated writer using the same numbers.</p>
+  `, [
+    {label:"Clear key", onClick:()=>{ localStorage.removeItem("bvd_claude_key"); showToast("API key cleared."); }},
+    {label:"Save", primary:true, onClick:()=>{
+      const v = document.getElementById("apiKeyInput").value.trim();
+      if(v){ localStorage.setItem("bvd_claude_key", v); showToast("API key saved to this browser."); }
+    }}
+  ]);
+});
+
+/* ============================================================
+   FINANCE BP SECTION
+   ============================================================ */
+function renderFbpFilters(){
+  const ccSel = document.getElementById("fbpCostCentre");
+  const moSel = document.getElementById("fbpMonth");
+  ccSel.innerHTML = `<option value="All">All Cost Centres</option>` + costCentres().map(c=>`<option value="${c}">${c}</option>`).join("");
+  moSel.innerHTML = `<option value="All">All Months (trend)</option>` + periods().map(p=>`<option value="${p}">${p}</option>`).join("");
+  ccSel.value = State.fbpCostCentre;
+  moSel.value = State.fbpMonth;
+}
+document.getElementById("fbpCostCentre").addEventListener("change", e=>{ State.fbpCostCentre = e.target.value; renderFinanceBP(); });
+document.getElementById("fbpMonth").addEventListener("change", e=>{ State.fbpMonth = e.target.value; renderFinanceBP(); });
+
+function fbpRows(){
+  return State.fbpCostCentre==="All" ? State.budgetData : State.budgetData.filter(r=>r.costCentre===State.fbpCostCentre);
+}
+
+function renderFbpKpis(){
+  let rows = fbpRows();
+  if(State.fbpMonth!=="All") rows = rows.filter(r=>r.period===State.fbpMonth);
+  const budget = rows.reduce((s,r)=>s+r.budget,0);
+  const actual = rows.reduce((s,r)=>s+r.actual,0);
+  const variance = actual-budget;
+  const variancePct = budget!==0 ? variance/budget : 0;
+  const scopeLabel = (State.fbpCostCentre==="All"?"All cost centres":State.fbpCostCentre) + " · " + (State.fbpMonth==="All"?"all months":State.fbpMonth);
+  document.getElementById("fbpKpiGrid").innerHTML = [
+    {label:"Budget", value:fmtMoney(budget)},
+    {label:"Actual", value:fmtMoney(actual)},
+    {label:"Variance ($)", value:fmtMoney(variance)},
+    {label:"Variance (%)", value:fmtPct(variancePct)}
+  ].map(c=>`<div class="glass kpi-card"><div class="label">${c.label}</div><div class="value">${c.value}</div><div class="story">${scopeLabel}</div></div>`).join("");
+}
+
+function buildSeriesForFbp(){
+  const rows = fbpRows();
+  const grouped = {};
+  for(const p of periods()){
+    const inPeriod = rows.filter(r=>r.period===p);
+    grouped[p] = {
+      budget: inPeriod.reduce((s,r)=>s+r.budget,0),
+      actual: inPeriod.reduce((s,r)=>s+r.actual,0)
+    };
+  }
+  const ccList = State.fbpCostCentre==="All" ? costCentres() : [State.fbpCostCentre];
+  const forecasts = ccList.map(cc=>computeForecast(cc,3));
+  const fcMonths = forecasts[0] ? forecasts[0].months.map(m=>m.period) : [];
+  const forecastAgg = {};
+  fcMonths.forEach((p,i)=>{
+    forecastAgg[p] = {
+      expectedBudget: forecasts.reduce((s,f)=>s+f.months[i].expectedBudget,0),
+      expectedActual: forecasts.reduce((s,f)=>s+f.months[i].expectedActual,0)
+    };
+  });
+  const labels = [...periods(), ...fcMonths];
+  const budgetSeries = periods().map(p=>grouped[p].budget).concat(fcMonths.map(p=>forecastAgg[p].expectedBudget));
+  const actualSeries = periods().map(p=>grouped[p].actual).concat(fcMonths.map(p=>forecastAgg[p].expectedActual));
+  const varPctSeries = periods().map(p=> grouped[p].budget!==0 ? (grouped[p].actual-grouped[p].budget)/grouped[p].budget : 0)
+    .concat(fcMonths.map(p=> forecastAgg[p].expectedBudget!==0 ? (forecastAgg[p].expectedActual-forecastAgg[p].expectedBudget)/forecastAgg[p].expectedBudget : 0));
+  return {labels, budgetSeries, actualSeries, varPctSeries, historicalCount: periods().length};
+}
+
+/* ---- lightweight SVG chart renderers ---- */
+function renderBudgetActualChart(){
+  const {labels, budgetSeries, actualSeries, historicalCount} = buildSeriesForFbp();
+  const W=900,H=260,padL=54,padB=34,padT=14,padR=14;
+  const maxVal = Math.max(1, ...budgetSeries, ...actualSeries);
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const groupW = plotW/labels.length;
+  const barW = groupW*0.32;
+  let bars = "";
+  labels.forEach((lab,i)=>{
+    const isForecast = i>=historicalCount;
+    const gx = padL + i*groupW + groupW*0.5;
+    const bH1 = (budgetSeries[i]/maxVal)*plotH;
+    const bH2 = (actualSeries[i]/maxVal)*plotH;
+    const colorBudget = isForecast ? "var(--gray-forecast)" : "var(--info)";
+    const colorActual = isForecast ? "var(--gray-forecast)" : "var(--bcg-green)";
+    const opacity = isForecast ? 0.55 : 1;
+    bars += `<rect x="${gx-barW-2}" y="${padT+plotH-bH1}" width="${barW}" height="${bH1}" rx="3" fill="${colorBudget}" opacity="${opacity}"/>`;
+    bars += `<rect x="${gx+2}" y="${padT+plotH-bH2}" width="${barW}" height="${bH2}" rx="3" fill="${colorActual}" opacity="${opacity}"/>`;
+    bars += `<text x="${gx}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-muted)">${lab}${isForecast?" (F)":""}</text>`;
+  });
+  let gridlines = "";
+  for(let g=0;g<=4;g++){
+    const y = padT + plotH - (g/4)*plotH;
+    gridlines += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
+    gridlines += `<text x="${padL-8}" y="${y+3}" text-anchor="end" font-size="9" fill="var(--ink-muted)">${fmtMoney(maxVal*g/4)}</text>`;
+  }
+  document.getElementById("chartBudgetActual").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;">${gridlines}${bars}</svg>`;
+}
+
+function renderVariancePctChart(){
+  const {labels, varPctSeries, historicalCount} = buildSeriesForFbp();
+  const W=900,H=220,padL=44,padB=34,padT=14,padR=14;
+  const maxAbs = Math.max(0.1, ...varPctSeries.map(v=>Math.abs(v)));
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const zeroY = padT + plotH/2;
+  const groupW = plotW/labels.length;
+  const barW = groupW*0.5;
+  let bars = "";
+  labels.forEach((lab,i)=>{
+    const isForecast = i>=historicalCount;
+    const v = varPctSeries[i];
+    const bh = (Math.abs(v)/maxAbs)*(plotH/2);
+    const gx = padL + i*groupW + groupW*0.5;
+    const color = isForecast ? "var(--gray-forecast)" : (v>=0 ? "var(--negative)" : "var(--positive)");
+    const y = v>=0 ? zeroY-bh : zeroY;
+    bars += `<rect x="${gx-barW/2}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${color}" opacity="${isForecast?0.6:1}"/>`;
+    bars += `<text x="${gx}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-muted)">${lab}${isForecast?" (F)":""}</text>`;
+    bars += `<text x="${gx}" y="${v>=0?y-4:y+bh+12}" text-anchor="middle" font-size="9" fill="var(--ink-secondary)">${fmtPct(v)}</text>`;
+  });
+  document.getElementById("chartVariancePct").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;">
+    <line x1="${padL}" y1="${zeroY}" x2="${W-padR}" y2="${zeroY}" stroke="var(--ink-muted)" stroke-width="1"/>
+    ${bars}
+  </svg>`;
+}
+
+function renderFinanceBP(){
+  renderFbpKpis();
+  renderBudgetActualChart();
+  renderVariancePctChart();
+  resetNarrativeUI();
+}
+
+/* ============================================================
+   NARRATIVE GENERATION
+   Focus rule: only cost centres with |YTD variance %| > 10% are
+   treated as a concern. Anything under 10% is explicitly framed
+   as not alarming. A single strong month (e.g. month 3) is read
+   against the YTD figure, not in isolation, since it may reflect
+   quarter-end utilization rather than a structural change.
+   ============================================================ */
+function buildNarrativePrompt(){
+  const {labels, budgetSeries, actualSeries, historicalCount} = buildSeriesForFbp();
+  const scope = State.fbpCostCentre==="All" ? "all cost centres" : State.fbpCostCentre;
+  let lines = [`Scope: ${scope}. Historical monthly Budget vs Actual ($):`];
+  for(let i=0;i<historicalCount;i++){
+    const variance = actualSeries[i]-budgetSeries[i];
+    const pct = budgetSeries[i]!==0 ? variance/budgetSeries[i] : 0;
+    lines.push(`${labels[i]}: Budget ${fmtMoney(budgetSeries[i])}, Actual ${fmtMoney(actualSeries[i])}, Variance ${fmtMoney(variance)} (${fmtPct(pct)})`);
+  }
+  const totalBudget = budgetSeries.slice(0,historicalCount).reduce((a,b)=>a+b,0);
+  const totalActual = actualSeries.slice(0,historicalCount).reduce((a,b)=>a+b,0);
+  const totalPct = totalBudget!==0 ? (totalActual-totalBudget)/totalBudget : 0;
+  lines.push(`YTD total: Budget ${fmtMoney(totalBudget)}, Actual ${fmtMoney(totalActual)}, YTD Variance ${fmtMoney(totalActual-totalBudget)} (${fmtPct(totalPct)})`);
+  if(State.fbpCostCentre==="All"){
+    const perCC = aggregateByCostCentre(State.budgetData);
+    lines.push(`Per cost centre YTD variance %: ${perCC.map(c=>`${c.costCentre} ${fmtPct(c.variancePct)}`).join(", ")}`);
+  }
+  lines.push(`3-month forecast (linear trend on actuals, moving-average budget):`);
+  for(let i=historicalCount;i<labels.length;i++){
+    const variance = actualSeries[i]-budgetSeries[i];
+    const pct = budgetSeries[i]!==0 ? variance/budgetSeries[i] : 0;
+    lines.push(`${labels[i]} (F): Expected Budget ${fmtMoney(budgetSeries[i])}, Expected Actual ${fmtMoney(actualSeries[i])}, Forecast Variance ${fmtMoney(variance)} (${fmtPct(pct)})`);
+  }
+  return lines.join("\n");
+}
+
+function simulatedNarrative(){
+  const {labels, budgetSeries, actualSeries, historicalCount} = buildSeriesForFbp();
+  const histBudget = budgetSeries.slice(0,historicalCount);
+  const histActual = actualSeries.slice(0,historicalCount);
+  const totalBudget = histBudget.reduce((a,b)=>a+b,0);
+  const totalActual = histActual.reduce((a,b)=>a+b,0);
+  const totalVariance = totalActual - totalBudget;
+  const totalPct = totalBudget!==0 ? totalVariance/totalBudget : 0;
+
+  const lastIdx = historicalCount-1;
+  const lastLabel = labels[lastIdx];
+  const lastBudget = histBudget[lastIdx], lastActual = histActual[lastIdx];
+  const lastPct = lastBudget!==0 ? (lastActual-lastBudget)/lastBudget : 0;
+  const priorBudget = histBudget.slice(0,lastIdx).reduce((a,b)=>a+b,0);
+  const priorActual = histActual.slice(0,lastIdx).reduce((a,b)=>a+b,0);
+  const priorPct = lastIdx>0 && priorBudget!==0 ? (priorActual-priorBudget)/priorBudget : lastPct;
+  const lastMonthSpike = lastIdx>0 && Math.abs(lastPct) > Math.abs(priorPct) + 0.05 && Math.abs(lastPct) > NARRATIVE_THRESHOLD;
+
+  let headline;
+  let flagged = [], clear = [];
+  const isAllScope = State.fbpCostCentre==="All";
+  if(isAllScope){
+    const perCC = aggregateByCostCentre(State.budgetData);
+    flagged = perCC.filter(c=>Math.abs(c.variancePct)>NARRATIVE_THRESHOLD).sort((a,b)=>Math.abs(b.variancePct)-Math.abs(a.variancePct));
+    clear = perCC.filter(c=>Math.abs(c.variancePct)<=NARRATIVE_THRESHOLD);
+    headline = flagged.length===0
+      ? `YTD variance remains within a normal range across all ${perCC.length} cost centres — no cost centre exceeds the 10% YTD threshold used for escalation, so this is not alarming.`
+      : `${flagged.map(f=>`${f.costCentre} (${fmtPct(f.variancePct)})`).join(", ")} ${flagged.length>1?"are":"is"} running YTD variance above the 10% threshold; the remaining ${clear.length} cost centre${clear.length===1?"":"s"} are within range and not a concern.`;
+  }else{
+    headline = Math.abs(totalPct) > NARRATIVE_THRESHOLD
+      ? `${State.fbpCostCentre} YTD variance is ${fmtPct(totalPct)}, above the 10% threshold used for escalation and worth a closer look.`
+      : `${State.fbpCostCentre} YTD variance is ${fmtPct(totalPct)}, within the normal range — this is not alarming.`;
+  }
+  const alarming = isAllScope ? flagged.length > 0 : Math.abs(totalPct) > NARRATIVE_THRESHOLD;
+
+  let drivers = `Year-to-date, budget of ${fmtMoney(totalBudget)} against actuals of ${fmtMoney(totalActual)} gives a variance of ${fmtMoney(totalVariance)} (${fmtPct(totalPct)}). `;
+  drivers += lastMonthSpike
+    ? `${lastLabel} alone shows a larger movement (${fmtPct(lastPct)}) than the prior month(s) (${fmtPct(priorPct)}) — this may reflect quarter-end budget utilization rather than a structural change, so the YTD figure, not the single month, should anchor the assessment.`
+    : `Monthly variance has been broadly consistent across the period rather than concentrated in a single month.`;
+
+  const risk = alarming
+    ? `Risk flag: YTD variance exceeds the 10% threshold${flagged.length ? ` for ${flagged.map(f=>f.costCentre).join(", ")}` : ""}; sustained deviation at this rate would move full-year spend materially off plan.`
+    : `No risk flag — YTD variance is below the 10% threshold and does not currently warrant escalation.`;
+
+  const action = alarming
+    ? `Recommend confirming with the relevant cost centre owner(s) whether the driver is one-off (e.g., timing of spend, quarter-end utilization) or structural, before the next planning cycle.`
+    : `No action required; continue routine monitoring at the next reporting cycle.`;
+
+  return {headline, drivers, risk, action};
+}
+
+async function callClaudeNarrative(prompt){
+  const key = localStorage.getItem("bvd_claude_key");
+  if(!key) throw new Error("no-key");
+  const resp = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "content-type":"application/json",
+      "x-api-key": key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body: JSON.stringify({
+      model:"claude-sonnet-5",
+      max_tokens: 500,
+      messages:[{role:"user", content:
+`You are a corporate FP&A analyst writing an executive budget-variance narrative. Use only the numbers provided below — do not speculate or invent figures. Tone: calm, executive, factual, not alarming.
+
+Focus rule: only treat a cost centre as a concern if its YTD variance % exceeds 10% in absolute value. Anything at or under 10% YTD is not alarming and should be described as broadly in line with plan. We only have 3 months of data; the first two months were lower and the third month saw a spend increase, which could reflect quarter-end budget utilization rather than a real problem — so base your assessment on the YTD figure, not on a single month in isolation. Only call out a single month specifically if it is materially larger than the YTD figure would suggest, and frame it as a possible utilization effect rather than an alarm.
+
+Output exactly four sections with these exact headers on their own line: HEADLINE, TOP DRIVERS, RISK FLAG, RECOMMENDED ACTION. Each section is 1-3 sentences.
+
+DATA:
+${prompt}`
+      }]
+    })
+  });
+  if(!resp.ok) throw new Error("api-error-"+resp.status);
+  const json = await resp.json();
+  const text = json.content?.[0]?.text || "";
+  const sections = {headline:"", drivers:"", risk:"", action:""};
+  const map = [["HEADLINE","headline"],["TOP DRIVERS","drivers"],["RISK FLAG","risk"],["RECOMMENDED ACTION","action"]];
+  let remaining = text;
+  for(let i=0;i<map.length;i++){
+    const [key2, field] = map[i];
+    const nextKey = map[i+1] ? map[i+1][0] : null;
+    const re = new RegExp(key2+"\\s*:?\\s*([\\s\\S]*?)(?="+(nextKey||"$")+"|$)");
+    const m = remaining.match(re);
+    sections[field] = m ? m[1].trim() : "";
+  }
+  return sections;
+}
+
+document.getElementById("genNarrativeBtn").addEventListener("click", async ()=>{
+  const statusEl = document.getElementById("narrativeStatus");
+  statusEl.textContent = "Generating narrative…";
+  const prompt = buildNarrativePrompt();
+  let sections, sourceMode;
+  try{
+    sections = await callClaudeNarrative(prompt);
+    sourceMode = "Live Claude API";
+  }catch(err){
+    sections = simulatedNarrative();
+    sourceMode = err.message==="no-key" ? "Simulated (no API key set — see AI Settings)" : "Simulated (live call failed, showing fallback)";
+  }
+  State.pendingNarrative = sections;
+  statusEl.textContent = "Generated via: " + sourceMode;
+  document.getElementById("narrativeOutputWrap").classList.remove("hidden");
+  document.getElementById("narrativeOutput").innerHTML = `
+    <h4>Headline</h4><p>${sections.headline}</p>
+    <h4>Top Drivers</h4><p>${sections.drivers}</p>
+    <h4>Risk Flag</h4><p>${sections.risk}</p>
+    <h4>Recommended Action</h4><p>${sections.action}</p>
+  `;
+  document.getElementById("narrativeDecisionActions").classList.remove("hidden");
+  document.getElementById("editNarrativeBox").classList.add("hidden");
+  document.getElementById("finalNarrativeBox").classList.add("hidden");
+});
+
+function narrativeToText(sections){
+  return `HEADLINE: ${sections.headline}\nTOP DRIVERS: ${sections.drivers}\nRISK FLAG: ${sections.risk}\nRECOMMENDED ACTION: ${sections.action}`;
+}
+
+function logNarrative(finalText, aiDraftText, manualText, sourceTag){
+  State.logs.unshift({
+    id:"log_"+Date.now(),
+    ts:new Date().toISOString(),
+    user: State.currentUser.name,
+    costCentre: State.fbpCostCentre,
+    month: State.fbpMonth,
+    aiDraft: aiDraftText || "",
+    manualText: manualText || "",
+    finalText,
+    sourceTag
+  });
+  persistLogs();
+  renderLogsTable();
+}
+
+document.getElementById("acceptNarrativeBtn").addEventListener("click", ()=>{
+  const finalText = narrativeToText(State.pendingNarrative);
+  logNarrative(finalText, finalText, "", "AI-Accepted");
+  document.getElementById("narrativeDecisionActions").classList.add("hidden");
+  document.getElementById("finalNarrativeBox").classList.remove("hidden");
+  showToast("Narrative accepted and approved as final.");
+});
+
+document.getElementById("editNarrativeBtn").addEventListener("click", ()=>{
+  document.getElementById("editNarrativeBox").classList.remove("hidden");
+  document.getElementById("manualNarrativeText").value = narrativeToText(State.pendingNarrative);
+});
+
+document.getElementById("approveManualBtn").addEventListener("click", ()=>{
+  const manualText = document.getElementById("manualNarrativeText").value.trim();
+  const aiDraftText = narrativeToText(State.pendingNarrative);
+  logNarrative(manualText, aiDraftText, manualText, "Manual");
+  document.getElementById("narrativeDecisionActions").classList.add("hidden");
+  document.getElementById("editNarrativeBox").classList.add("hidden");
+  document.getElementById("finalNarrativeBox").classList.remove("hidden");
+  showToast("Manually edited narrative approved as final.");
+});
+
+function resetNarrativeUI(){
+  State.pendingNarrative = null;
+  document.getElementById("narrativeStatus").textContent = "";
+  document.getElementById("narrativeOutputWrap").classList.add("hidden");
+  document.getElementById("editNarrativeBox").classList.add("hidden");
+  document.getElementById("finalNarrativeBox").classList.add("hidden");
+}
+
+/* ============================================================
+   POWERPOINT EXPORT (client-side, via bundled PptxGenJS)
+   Gated on an approved narrative for the exact current filter
+   selection; filters are printed on both slides.
+   ============================================================ */
+function filtersLabel(){
+  const cc = State.fbpCostCentre==="All" ? "All Cost Centres" : State.fbpCostCentre;
+  const mo = State.fbpMonth==="All" ? "All Months" : State.fbpMonth;
+  return `Cost Centre: ${cc}   |   Month: ${mo}`;
+}
+function getApprovedNarrativeForCurrentFilters(){
+  return State.logs.find(l => l.costCentre===State.fbpCostCentre && l.month===State.fbpMonth) || null;
+}
+function parseNarrativeSections(text){
+  const sections = {headline:"", drivers:"", risk:"", action:""};
+  const map = [["HEADLINE","headline"],["TOP DRIVERS","drivers"],["RISK FLAG","risk"],["RECOMMENDED ACTION","action"]];
+  for(let i=0;i<map.length;i++){
+    const [label, field] = map[i];
+    const nextLabel = map[i+1] ? map[i+1][0] : null;
+    const re = new RegExp(label+"\\s*:?\\s*([\\s\\S]*?)(?="+(nextLabel||"$")+"|$)");
+    const m = text.match(re);
+    sections[field] = m ? m[1].trim() : "";
+  }
+  return sections;
+}
+
+document.getElementById("downloadPptBtn").addEventListener("click", ()=>{
+  const approved = getApprovedNarrativeForCurrentFilters();
+  if(!approved){
+    showModal("Approve a narrative first", `<p>There is no final approved narrative yet for the current filter selection (${filtersLabel()}).</p>
+      <p style="margin-top:10px;">Click <b>Generate AI based narrative</b> above, then either <b>Accept &amp; Approve</b> it or edit it and click <b>Approve</b> — then try the PowerPoint download again.</p>`,
+      [{label:"OK", primary:true}]);
+    return;
+  }
+  try{
+    buildAndDownloadPptx(approved);
+  }catch(err){
+    showModal("Export failed", `<p>Something went wrong while building the PowerPoint file: ${err.message}</p>`, [{label:"OK", primary:true}]);
+  }
+});
+
+function buildAndDownloadPptx(approvedLog){
+  const sections = parseNarrativeSections(approvedLog.finalText);
+  const {labels, budgetSeries, actualSeries, varPctSeries, historicalCount} = buildSeriesForFbp();
+  let rows = fbpRows();
+  if(State.fbpMonth!=="All") rows = rows.filter(r=>r.period===State.fbpMonth);
+  const budget = rows.reduce((s,r)=>s+r.budget,0);
+  const actual = rows.reduce((s,r)=>s+r.actual,0);
+  const variance = actual-budget;
+  const variancePct = budget!==0 ? variance/budget : 0;
+
+  const GREEN="00A651", INFO="2196F3", NEGATIVE="E53935", SLATE="3C464B", PEWTER="6D7278", SAND="C4B9A4";
+  const FONT = "Segoe UI";
+
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({ name:"BVD", width:13.33, height:7.5 });
+  pptx.layout = "BVD";
+
+  const s1 = pptx.addSlide();
+  s1.background = { color:"FFFFFF" };
+  s1.addText("Finance BP Section — Executive Summary", { x:0.5, y:0.35, w:12.3, h:0.6, fontSize:24, bold:true, color:SLATE, fontFace:FONT });
+  s1.addText(filtersLabel(), { x:0.5, y:0.92, w:12.3, h:0.3, fontSize:12, color:PEWTER, fontFace:FONT });
+
+  const kpis = [["Budget", fmtMoney(budget)], ["Actual", fmtMoney(actual)], ["Variance ($)", fmtMoney(variance)], ["Variance (%)", fmtPct(variancePct)]];
+  kpis.forEach((k,i)=>{
+    const x = 0.5 + i*3.1;
+    s1.addText(k[0].toUpperCase(), { x, y:1.45, w:2.9, h:0.3, fontSize:10, color:PEWTER, fontFace:FONT });
+    s1.addText(k[1], { x, y:1.72, w:2.9, h:0.5, fontSize:22, bold:true, color:SLATE, fontFace:FONT });
+  });
+
+  const narrBlocks = [["Headline", sections.headline], ["Top Drivers", sections.drivers], ["Risk Flag", sections.risk], ["Recommended Action", sections.action]];
+  let y = 2.5;
+  narrBlocks.forEach(b=>{
+    s1.addText(b[0].toUpperCase(), { x:0.5, y, w:12.3, h:0.28, fontSize:11, bold:true, color:GREEN, fontFace:FONT });
+    y += 0.32;
+    s1.addText(b[1] || "—", { x:0.5, y, w:12.3, h:0.62, fontSize:13, color:SLATE, fontFace:FONT });
+    y += 0.78;
+  });
+
+  s1.addText(`Approved by ${approvedLog.user} on ${new Date(approvedLog.ts).toLocaleString()} · Source: ${approvedLog.sourceTag==="AI-Accepted"?"AI-generated (accepted)":"Manually edited"}`,
+    { x:0.5, y:7.05, w:12.3, h:0.3, fontSize:9, italic:true, color:PEWTER, fontFace:FONT });
+
+  const s2 = pptx.addSlide();
+  s2.background = { color:"FFFFFF" };
+  s2.addText("Finance BP Section — Numbers & Charts", { x:0.5, y:0.35, w:12.3, h:0.6, fontSize:24, bold:true, color:SLATE, fontFace:FONT });
+  s2.addText(filtersLabel(), { x:0.5, y:0.92, w:12.3, h:0.3, fontSize:12, color:PEWTER, fontFace:FONT });
+
+  const chartLabels = labels.map((l,i)=> i>=historicalCount ? l+" (F)" : l);
+  s2.addChart("bar", [
+    { name:"Budget", labels:chartLabels, values:budgetSeries },
+    { name:"Actual", labels:chartLabels, values:actualSeries }
+  ], {
+    x:0.5, y:1.4, w:6.1, h:3.3, barGrouping:"clustered", chartColors:[INFO, GREEN],
+    showTitle:true, title:"Budget vs Actual ($)", showLegend:true, legendPos:"b", fontFace:FONT
+  });
+
+  s2.addChart("bar", [
+    { name:"Variance %", labels:chartLabels, values: varPctSeries.map(v=>Math.round(v*1000)/10) }
+  ], {
+    x:6.8, y:1.4, w:6.0, h:3.3, chartColors:[NEGATIVE],
+    showTitle:true, title:"Variance % by Period", showLegend:false, fontFace:FONT
+  });
+
+  const tableHead = ["Period","Budget","Actual","Variance","Variance %"].map(h=>({text:h, options:{bold:true, color:"FFFFFF", fill:{color:SLATE}, fontSize:10, fontFace:FONT}}));
+  const tableBody = labels.map((lab,i)=>{
+    const isF = i>=historicalCount;
+    return [lab+(isF?" (F)":""), fmtMoney(budgetSeries[i]), fmtMoney(actualSeries[i]), fmtMoney(actualSeries[i]-budgetSeries[i]), fmtPct(varPctSeries[i])]
+      .map(v=>({text:String(v), options:{fontSize:10, color:SLATE, fill:{color:isF?"F2F2F0":"FFFFFF"}, fontFace:FONT}}));
+  });
+  s2.addTable([tableHead, ...tableBody], { x:0.5, y:4.95, w:12.3, h:1.9, border:{type:"solid", color:SAND, pt:0.5} });
+
+  const ccPart = (State.fbpCostCentre==="All" ? "AllCC" : State.fbpCostCentre).replace(/[^a-z0-9]+/gi,"");
+  const moPart = (State.fbpMonth==="All" ? "AllMonths" : State.fbpMonth).replace(/[^a-z0-9]+/gi,"");
+  pptx.writeFile({ fileName:`Finance_BP_${ccPart}_${moPart}.pptx` });
+}
+
+/* ============================================================
+   TRACKING TAB
+   ============================================================ */
+function renderLogsTable(){
+  const head = `<tr><th>Timestamp</th><th>User</th><th>Cost Centre</th><th>Month</th><th>Source</th><th>Final Narrative</th><th></th></tr>`;
+  if(State.logs.length===0){
+    document.getElementById("logsTable").innerHTML = head + `<tr><td colspan="7" class="empty-note">No narratives logged yet — generate one in Finance BP Section.</td></tr>`;
+    return;
+  }
+  const body = State.logs.map(l=>{
+    const tag = l.sourceTag==="AI-Accepted" ? `<span class="chip good">🤖 AI-Accepted</span>` : `<span class="chip warning">✎ Manual</span>`;
+    const canDelete = State.currentUser.access === "Full Access";
+    return `<tr>
+      <td>${new Date(l.ts).toLocaleString()}</td>
+      <td>${l.user}</td>
+      <td>${l.costCentre}</td>
+      <td>${l.month}</td>
+      <td>${tag}</td>
+      <td style="max-width:340px;white-space:pre-wrap;">${l.finalText}</td>
+      <td><button class="btn btn-danger" style="padding:4px 10px;font-size:11px;" ${canDelete?"":"disabled title='Admin access required'"} onclick="deleteLog('${l.id}')">Delete</button></td>
+    </tr>`;
+  }).join("");
+  document.getElementById("logsTable").innerHTML = head + body;
+}
+function deleteLog(id){
+  if(State.currentUser.access !== "Full Access") return;
+  State.logs = State.logs.filter(l=>l.id!==id);
+  persistLogs();
+  renderLogsTable();
+}
+
+function renderErrorsTable(){
+  const head = `<tr><th>Timestamp</th><th>Attempted Username</th><th>Error Type</th><th>Details</th></tr>`;
+  if(State.errors.length===0){
+    document.getElementById("errorsTable").innerHTML = head + `<tr><td colspan="4" class="empty-note">No access errors recorded.</td></tr>`;
+    return;
+  }
+  const body = State.errors.map(er=>`<tr>
+    <td>${new Date(er.ts).toLocaleString()}</td>
+    <td>${er.username}</td>
+    <td><span class="chip critical">${er.type}</span></td>
+    <td>${er.details}</td>
+  </tr>`).join("");
+  document.getElementById("errorsTable").innerHTML = head + body;
+}
+
+document.getElementById("clearLogsBtn").addEventListener("click", ()=>{
+  if(State.currentUser.access !== "Full Access"){
+    showToast("Only Full Access (admin) users can clear logs.");
+    return;
+  }
+  showModal("Clear all narrative logs?", `<p>This permanently deletes all tracked narratives from this browser's storage. This cannot be undone.</p>`, [
+    {label:"Cancel"},
+    {label:"Clear all", primary:true, onClick:()=>{ State.logs=[]; persistLogs(); renderLogsTable(); showToast("All logs cleared."); }}
+  ]);
+});
+document.getElementById("exportLogsBtn").addEventListener("click", ()=>downloadJSON(State.logs, "narrative_logs.json"));
+document.getElementById("exportErrorsBtn").addEventListener("click", ()=>downloadJSON(State.errors, "error_logs.json"));
+
+function downloadJSON(data, filename){
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   ACTIONS TAB — "Leadership Attention" board
+   ============================================================ */
+const LEADERSHIP_LEVELS = ["Critical","High","Medium"];
+const LEVEL_CLASS = {Critical:"critical", High:"high", Medium:"medium"};
+const LEVEL_CHIP = {Critical:"critical", High:"warning", Medium:"neutral"};
+const ACTION_TAG_OPTIONS = ["Immediate Review","Overspend Likely Next Month","Investigate Cost Driver","Monitor Closely"];
+
+function classifyLeadershipLevel(pct){
+  const a = Math.abs(pct);
+  if(a>=0.20) return "Critical";
+  if(a>=0.10) return "High";
+  if(a>=0.05) return "Medium";
+  return null;
+}
+function deriveActionTag(level){
+  if(level==="Critical") return "Immediate Review";
+  if(level==="High") return "Investigate Cost Driver";
+  return "Monitor Closely";
+}
+
+function seedActions(){
+  // Callouts are driven by actual YTD variance, never by the 3-month
+  // forecast — the forecast is attached only as a reference figure.
+  const perCC = aggregateByCostCentre(State.budgetData);
+  return perCC
+    .map(c=>({c, level: classifyLeadershipLevel(c.variancePct)}))
+    .filter(x=>x.level)
+    .sort((a,b)=>Math.abs(b.c.variancePct)-Math.abs(a.c.variancePct))
+    .map(({c, level})=>{
+      const forecast = computeForecast(c.costCentre, 3);
+      return {
+        id:"act_"+c.costCentre,
+        costCentre:c.costCentre,
+        level,
+        variancePct: c.variancePct,
+        projectedPct: forecast ? forecast.variancePct : null,
+        actionTag: deriveActionTag(level),
+        recommendation:`${c.costCentre} YTD variance is ${fmtPct(c.variancePct)}${forecast?` (3-month projected trend, for reference only: ${fmtPct(forecast.variancePct)})`:""} — confirm with cost centre owner whether the YTD driver is one-off or recurring and adjust plan assumptions accordingly.`
+      };
+    });
+}
+
+function renderActionsBoard(){
+  if(!State.actions || State.actions.length===0 || State.actions[0].level===undefined || State.actions[0].projectedPct===undefined){
+    State.actions = seedActions();
+    persistActions();
+  }
+  const board = document.getElementById("actionsBoard");
+  board.innerHTML = LEADERSHIP_LEVELS.map(level=>{
+    const items = State.actions.filter(a=>a.level===level);
+    const cards = items.map(a=>`
+      <div class="action-card" data-id="${a.id}">
+        <div class="cc-name">
+          <span contenteditable="true" onblur="updateAction('${a.id}','costCentre',this.textContent)">${a.costCentre}</span>
+          <button class="email-btn" title="Draft email for ${a.costCentre}" onclick="openEmailDraft('${a.costCentre}')">✉</button>
+        </div>
+        <span class="chip ${LEVEL_CHIP[level]}">${fmtPct(a.variancePct)} YTD</span>
+        ${a.projectedPct!=null ? `<span class="chip neutral" title="Reference only — not used to set severity">Projected 3mo: ${fmtPct(a.projectedPct)}</span>` : ""}
+        <select onchange="updateAction('${a.id}','actionTag',this.value)">
+          ${ACTION_TAG_OPTIONS.map(t=>`<option value="${t}" ${t===a.actionTag?"selected":""}>${t}</option>`).join("")}
+        </select>
+        <div class="rec-text" contenteditable="true" onblur="updateAction('${a.id}','recommendation',this.textContent)">${a.recommendation}</div>
+        <div class="card-controls">
+          <select onchange="updateAction('${a.id}','level',this.value)">
+            ${LEADERSHIP_LEVELS.map(l=>`<option value="${l}" ${l===level?"selected":""}>${l}</option>`).join("")}
+          </select>
+          <button class="btn btn-danger" style="padding:4px 10px;font-size:11px;" onclick="removeAction('${a.id}')">Remove</button>
+        </div>
+      </div>`).join("") || `<div class="empty-note">No cost centres in this tier.</div>`;
+    return `<div class="actions-col ${LEVEL_CLASS[level]}">
+      <div class="actions-col-header"><h3>${level}</h3><span class="chip neutral">${items.length}</span></div>
+      ${cards}
+    </div>`;
+  }).join("");
+}
+function updateAction(id, field, value){
+  const a = State.actions.find(x=>x.id===id);
+  if(!a) return;
+  a[field] = value;
+  persistActions();
+  if(field==="level") renderActionsBoard();
+}
+function removeAction(id){
+  State.actions = State.actions.filter(a=>a.id!==id);
+  persistActions();
+  renderActionsBoard();
+}
+document.getElementById("addActionBtn").addEventListener("click", ()=>{
+  if(!State.actions) State.actions = [];
+  State.actions.push({id:"act_"+Date.now(), costCentre:"New Cost Centre", level:"Medium", variancePct:0.05, projectedPct:null, actionTag:"Monitor Closely", recommendation:"Describe recommendation here."});
+  persistActions();
+  renderActionsBoard();
+});
+
+function openEmailDraft(costCentre){
+  const agg = aggregateByCostCentre(State.budgetData).find(a=>a.costCentre===costCentre) || {budget:0,actual:0,variance:0,variancePct:0};
+  const action = (State.actions||[]).find(a=>a.costCentre===costCentre);
+  const recommendation = action ? action.recommendation : "";
+  const subject = `Budget Variance — ${costCentre} (Leadership Attention)`;
+  const body = [
+    `Cost Centre: ${costCentre}`,
+    `Budget (YTD): ${fmtMoney(agg.budget)}`,
+    `Actual (YTD): ${fmtMoney(agg.actual)}`,
+    `Variance ($): ${fmtMoney(agg.variance)}`,
+    `Variance (%): ${fmtPct(agg.variancePct)}`,
+    ``,
+    `Recommendation:`,
+    recommendation,
+    ``,
+    `— Generated by Budget Variance Narrative Generator & Tracking Dashboard`
+  ].join("\n");
+  const mailtoHref = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `<div class="modal-backdrop" id="emailModalBackdrop">
+    <div class="glass modal" style="width:480px;">
+      <h3>✉ Draft email — ${costCentre}</h3>
+      <p>Review and edit below, then copy and paste into a new email — add your recipients and stakeholders there.</p>
+      <div class="field" style="margin-top:10px;"><label>Subject</label><input type="text" id="emailSubjectInput" style="width:100%;" value="${subject.replace(/"/g,"&quot;")}"></div>
+      <div class="field" style="margin-top:10px;"><label>Body</label><textarea id="emailBodyInput" rows="11" style="width:100%;">${body}</textarea></div>
+      <div class="modal-actions">
+        <button class="btn" id="emailCloseBtn">Close</button>
+        <a class="btn" id="emailMailtoBtn" href="${mailtoHref}">Open in mail app</a>
+        <button class="btn btn-primary" id="emailCopyBtn">⧉ Copy to clipboard</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById("emailCloseBtn").onclick = ()=>{ root.innerHTML=""; };
+  document.getElementById("emailCopyBtn").onclick = ()=>{
+    const subj = document.getElementById("emailSubjectInput").value;
+    const bod = document.getElementById("emailBodyInput").value;
+    copyToClipboard(`Subject: ${subj}\n\n${bod}`, document.getElementById("emailBodyInput"));
+  };
+}
+
+/* ============================================================
+   BOOTSTRAP
+   ============================================================ */
+function bootstrapApp(){
+  renderExecSummary();
+  renderFbpFilters();
+  renderFinanceBP();
+  renderActionsBoard();
+  renderLogsTable();
+  renderErrorsTable();
+}
+</script>
+</body>
+</html>
