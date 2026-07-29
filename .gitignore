@@ -1,0 +1,15 @@
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+
+# Secrets — the app never writes these to disk, but guard anyway
+.env
+*.key
+
+# Manual exports from the Tracking tab (Export JSON) — local artifacts, not app source
+*.export.json
