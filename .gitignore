@@ -16,3 +16,7 @@ desktop.ini
 
 # Personal submission logistics — not an assessment deliverable
 docs/submission-email-draft.md
+
+# Backend server — installed deps and the local SQLite data file
+server/node_modules/
+server/data/*.db
