@@ -18,5 +18,5 @@ desktop.ini
 docs/submission-email-draft.md
 
 # Backend server — installed deps and the local SQLite data file
-server/node_modules/
-server/data/*.db
+src/server/node_modules/
+src/server/data/*.db

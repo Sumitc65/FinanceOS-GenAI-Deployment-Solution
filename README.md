@@ -1,26 +1,26 @@
 # Budget Variance Narrative Generator & Tracking Dashboard
 
-A single self-contained file: **[dashboard.html](dashboard.html)**. Double-click it (or open it in Chrome/Edge) — no install, no server required. An optional backend (`/server`) now also exists — see "Optional backend" below — but the app works completely standalone without it.
+A single self-contained file: **[src/dashboard.html](src/dashboard.html)**. Double-click it (or open it in Chrome/Edge) — no install, no server required. An optional backend (`/src/server`) now also exists — see "Optional backend" below — but the app works completely standalone without it.
 
 ## What's in this folder
-- `dashboard.html` — the entire app (UI, data, logic).
-- `pptxgen.bundle.js` — the PowerPoint export library (PptxGenJS), used by the "Download as PowerPoint" button on Finance BP Section. **Keep it in the same folder as `dashboard.html`** — it's loaded via a relative `<script src>`, so moving the HTML file alone will break the PPT export (everything else in the app still works fine).
-- `User Login.xlsx`, `Budget vs Actuals.xlsx` — your source files, copied here for reference. The dashboard does **not** read these live; the data was extracted once and embedded in `dashboard.html` as the starting dataset. Upload a CSV from the Executive Summary tab to replace it going forward.
-- `server/` — optional Node/Express + SQLite backend (REST API, migrations, JWT auth, server-side LLM call). **Untested** — see "Optional backend" below.
-- `docs/architecture.pdf` (+ an interactive `architecture-diagram.html` bonus version) — the solution architecture diagram, written to be readable by both developers and non-technical Finance stakeholders.
+- `src/dashboard.html` — the entire frontend app (UI, data, logic).
+- `src/pptxgen.bundle.js` — the PowerPoint export library (PptxGenJS), used by the "Download as PowerPoint" button on Finance BP Section. **Keep it in the same folder as `dashboard.html`** — it's loaded via a relative `<script src>`, so moving the HTML file alone will break the PPT export (everything else in the app still works fine).
+- `src/server/` — optional Node/Express + SQLite backend (REST API, migrations, JWT auth, server-side LLM call). **Untested** — see "Optional backend" below.
+- `User Login.xlsx`, `Budget vs Actuals.xlsx` — your source files, kept here for reference. The dashboard does **not** read these live; the data was extracted once and embedded in `dashboard.html` as the starting dataset (and separately seeded into the backend DB by `src/server/seed/seed.js`). Upload a CSV from the Executive Summary tab to replace the client-side copy going forward.
+- `docs/architecture.png` / `docs/architecture.pdf` (+ an interactive `docs/architecture-diagram.html` bonus version) — the solution architecture diagram, written to be readable by both developers and non-technical Finance stakeholders.
 - `docs/design-decisions.md` — key design decisions and trade-offs, plus what wasn't built and why.
 - `prompts/variance-narrative-generator.md` — the exact LLM prompts used (both the primary backend system+user split and the client-only fallback), externalized from the code.
-- `.env.example` — copy to `.env` and fill in to run `/server`; documents what each variable does, and how the client-only fallback (an Anthropic API key entered in-app) relates to it.
+- `.env.example` — copy to `.env` (at the repo root) and fill in to run `/src/server`; documents what each variable does, and how the client-only fallback (an Anthropic API key entered in-app) relates to it.
 
 ## How to run it
-Open `dashboard.html` directly in Chrome or Edge — no build step, no server, no environment variables required to start. Log in with any of the demo accounts embedded in the file (search `USERS` in `dashboard.html`). To use live Claude-generated narratives instead of the offline template fallback, add an Anthropic API key via ⚙ AI Settings (top right) — see `.env.example` for what this key is and isn't used for. This all still works exactly the same whether or not the optional backend below is running.
+Open `src/dashboard.html` directly in Chrome or Edge — no build step, no server, no environment variables required to start. Log in with any of the demo accounts embedded in the file (search `USERS` in `dashboard.html`). To use live Claude-generated narratives instead of the offline template fallback, add an Anthropic API key via ⚙ AI Settings (top right) — see `.env.example` for what this key is and isn't used for. This all still works exactly the same whether or not the optional backend below is running.
 
-## Optional backend (`/server`)
-A minimal REST API + SQLite database exists in `/server` — real JWT auth, migrations, a
+## Optional backend (`/src/server`)
+A minimal REST API + SQLite database exists in `/src/server` — real JWT auth, migrations, a
 `budget_actuals` table, and a server-side Claude call using a proper `system`+`user`
 message split. **It has not been run or tested** — this dev machine has no Node.js — so
-treat it as unverified until you smoke-test it yourself (see `server/README.md` for setup
-steps and a smoke-test checklist). `dashboard.html` tries it automatically on
+treat it as unverified until you smoke-test it yourself (see `src/server/README.md` for
+setup steps and a smoke-test checklist). `dashboard.html` tries it automatically on
 `http://localhost:4000` and falls back silently to its original client-only behavior
 (described below) if it isn't running or isn't reachable — nothing breaks either way.
 
@@ -30,7 +30,7 @@ This machine has no Node.js and no working Python (the `python` command only res
 - **Data persistence** (uploaded budget data, narrative logs, error logs, action items) is stored in the browser's `localStorage`, scoped to whoever opens the file on that machine/browser. Use the **Export JSON** buttons on the Tracking tab regularly if you need logs to survive a browser data clear or to consolidate logs from multiple people's machines.
 - **"Generate AI based narrative"** works two ways when the backend is down:
   - **No API key set:** produces a deterministic, template-based narrative from the same numbers (headline/drivers/risk/action) — works fully offline, no setup needed.
-  - **API key set (⚙ AI Settings, top right):** calls the Anthropic Claude API directly from your browser. The key is stored only in your browser's local storage and is sent straight to Anthropic — it is never written into this file. This "direct from browser" pattern is fine for personal/prototype use, but exposes the key in your browser's network requests, so **don't use a shared production key**, and don't hand this file to others with your key still saved in their `localStorage`. With the backend running, this call is proxied server-side instead (see `/server`).
+  - **API key set (⚙ AI Settings, top right):** calls the Anthropic Claude API directly from your browser. The key is stored only in your browser's local storage and is sent straight to Anthropic — it is never written into this file. This "direct from browser" pattern is fine for personal/prototype use, but exposes the key in your browser's network requests, so **don't use a shared production key**, and don't hand this file to others with your key still saved in their `localStorage`. With the backend running, this call is proxied server-side instead (see `/src/server`).
 
 ## Assumptions made (please confirm or correct)
 - **Admin = "Full Access"**: the login sheet only has two access levels (Full Access / Exclude Actions tab). There's no separate "admin" flag, so "Full Access" users are treated as the admins allowed to delete Tracking logs.

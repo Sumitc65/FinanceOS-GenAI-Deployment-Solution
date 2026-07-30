@@ -6,7 +6,7 @@ running, fallback when it isn't (see [`../docs/design-decisions.md`](../docs/des
 
 ## Primary (implemented) — backend, system + user split
 
-`callAnthropic()` in [`../server/routes/narratives.routes.js`](../server/routes/narratives.routes.js).
+`callAnthropic()` in [`../src/server/routes/narratives.routes.js`](../src/server/routes/narratives.routes.js).
 The instruction/role-setting block is a real `system` parameter; only the per-request data
 is the `user` message:
 

@@ -62,7 +62,7 @@
     <text x="40" y="617" font-size="13" font-weight="400" fill="#b06a63">e.g. Outlook &#8212; outside service &#127760;</text>
 
     <text x="40" y="693" fill="#0E7C7B">&#128268; BACKEND (optional helper)</text>
-    <text x="40" y="715" font-size="13" font-weight="400" fill="#3f9490">Technically: a server + database in /server; not always switched on</text>
+    <text x="40" y="715" font-size="13" font-weight="400" fill="#3f9490">Technically: a server + database in /src/server; not always switched on</text>
   </g>
 
   <!-- Lane center lines (for reference, faint) -->
@@ -351,7 +351,7 @@
 
   <rect x="800" y="1716" width="680" height="140" rx="6" fill="#E3F6F5" stroke="#0E7C7B" stroke-width="1.5"/>
   <text x="812" y="1740" font-size="14.5" font-weight="700" fill="#0E7C7B">&#128268; The helper's database (when it's running) &#8212; same data, stored properly</text>
-  <text x="812" y="1760" font-size="12.5" fill="#3f9490" font-style="italic">Technically: a SQLite database in /server, with version-controlled schema updates.</text>
+  <text x="812" y="1760" font-size="12.5" fill="#3f9490" font-style="italic">Technically: a SQLite database in /src/server, with version-controlled schema updates.</text>
   <text x="812" y="1780" font-size="13">users &#8212; name, encrypted password, access level</text>
   <text x="812" y="1798" font-size="13">budget_actuals &#8212; cost centre, period, budget/actual $, variance %, narrative &amp; who approved it</text>
   <text x="812" y="1816" font-size="13">narrative_log &#8212; full history, including "all cost centres" views</text>
@@ -379,8 +379,8 @@
 
     <text x="1540" y="1510" font-weight="700" fill="#B8860B">&#9888; This helper program hasn't been run yet</text>
     <text x="1552" y="1530">It was built without a way to actually run and</text>
-    <text x="1552" y="1548">check it &#8212; please test it yourself (see server/</text>
-    <text x="1552" y="1566">README.md) before showing it live.</text>
+    <text x="1552" y="1548">check it &#8212; please test it yourself (see</text>
+    <text x="1552" y="1566">src/server/README.md) before showing it live.</text>
 
     <text x="1540" y="1598" font-weight="700" fill="#B8860B">&#9888; Nothing is backed up to the cloud</text>
     <text x="1552" y="1618">The browser's copy and the helper's database</text>
@@ -404,7 +404,7 @@
     <text x="1810" y="1846" fill="#0E7C7B" font-weight="700">&#128268; = talks to the optional helper program only</text>
   </g>
 
-  <text x="1100" y="1900" text-anchor="middle" font-size="12.5" fill="#9aa5ad">Generated from the current dashboard.html + /server implementation &#8212; see README.md and docs/design-decisions.md for source notes.</text>
+  <text x="1100" y="1900" text-anchor="middle" font-size="12.5" fill="#9aa5ad">Generated from the current src/dashboard.html + /src/server implementation &#8212; see README.md and docs/design-decisions.md for source notes.</text>
 </svg>
 </body>
 </html>
