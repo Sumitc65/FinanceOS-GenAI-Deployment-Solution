@@ -4,7 +4,7 @@
 > and no other runtime available — there was no way to execute or test it before it went
 > into this repo. Everything here follows standard, well-documented patterns and was
 > re-read carefully for correctness, but **please smoke-test it yourself** (steps below)
-> before relying on it for a live demo. If it doesn't come up cleanly, `dashboard.html`
+> before relying on it for a live demo. If it doesn't come up cleanly, `src/dashboard.html`
 > keeps working exactly as it always has — the frontend tries this backend first and
 > silently falls back to its original client-only behavior if the backend is unreachable.
 
@@ -16,10 +16,11 @@ that the original `dashboard.html`-only prototype didn't meet. See
 copy of the frontend's logic.
 
 ## Setup
+Run from the repo root:
 ```bash
-cd server
+cd src/server
 npm install
-cp ../.env.example ../.env    # then fill in ANTHROPIC_API_KEY and JWT_SECRET
+cp ../../.env.example ../../.env    # then fill in ANTHROPIC_API_KEY and JWT_SECRET
 npm run migrate
 npm run seed
 npm start
@@ -32,13 +33,13 @@ Server listens on `http://localhost:4000` (override with `PORT` in `.env`).
 2. `curl http://localhost:4000/health` → `{"ok":true}`.
 3. `curl -X POST http://localhost:4000/api/auth/login -H "content-type: application/json" -d "{\"username\":\"Chhabra Sumit\",\"password\":\"1236\"}"`
    → should return a `token` and `user` object, not a 401.
-4. Open `dashboard.html` in a browser **with the server running** — the login form and
+4. Open `src/dashboard.html` in a browser **with the server running** — the login form and
    narrative generation should now go through the backend (check the Network tab for
    calls to `localhost:4000`). Generate a narrative, edit it, approve it.
-5. Confirm `server/data/app.db` now exists and check the `narrative_log` table has a new
-   row (any SQLite browser tool works — this is a real relational DB file, not a text log).
-6. Stop the server and reload `dashboard.html` — everything should still work exactly as
-   before (client-only fallback), just without a backend to talk to.
+5. Confirm `src/server/data/app.db` now exists and check the `narrative_log` table has a
+   new row (any SQLite browser tool works — this is a real relational DB file, not a text log).
+6. Stop the server and reload `src/dashboard.html` — everything should still work exactly
+   as before (client-only fallback), just without a backend to talk to.
 
 ## Endpoints
 - `POST /api/auth/login` — public. `{username, password}` → `{token, user}`.
@@ -64,11 +65,11 @@ documented trade-off, not an oversight.
 `npm run migrate` applies any `migrations/*.sql` file not yet recorded in
 `schema_migrations`, in filename order — safe to run repeatedly (re-running after
 everything's applied is a no-op). To start over from a clean schema, delete
-`server/data/app.db` and run `npm run migrate` again.
+`src/server/data/app.db` and run `npm run migrate` again.
 
 ## Why SQLite via `sql.js`, not `better-sqlite3`
 `sql.js` compiles SQLite to WebAssembly — no native compilation step, so `npm install`
 can't fail here due to a missing prebuilt binary for whatever OS/architecture/Node version
 ends up running this. The trade-off: the database lives in memory as a byte buffer and is
-explicitly exported and written to `server/data/app.db` after every write (see `db.js`)
+explicitly exported and written to `src/server/data/app.db` after every write (see `db.js`)
 rather than being disk-backed automatically.

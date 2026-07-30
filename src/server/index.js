@@ -2,7 +2,7 @@
 // resolves ".env" relative to process.cwd(), which fails SILENTLY (no throw)
 // if this isn't started from the repo root — the app would just always take
 // the "no API key" path with no visible error.
-require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
+require("dotenv").config({ path: require("path").join(__dirname, "..", "..", ".env") });
 
 const express = require("express");
 const cors = require("cors");
