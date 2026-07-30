@@ -5,13 +5,15 @@ const { runMigrations } = require("../migrate");
 // Kept in hand-sync with dashboard.html — there's no shared module between a
 // static HTML file and this Node server, so if either list changes, update
 // the other by hand.
-//   Users:        dashboard.html:487  (const USERS)
-//   Budget rows:  dashboard.html:496  (const RAW_BUDGET_DATA)
+//   Users:        ../../dashboard.html:487  (const USERS)
+//   Budget rows:  ../../dashboard.html:498  (const RAW_BUDGET_DATA)
 const USERS = [
-  { name: "Chhabra Sumit", access: "Full Access", password: "1236" },
+  { name: "Chhabra Sumit", access: "Full Access", password: "1234" },
   { name: "Gupta Richa", access: "Full Access", password: "1237" },
   { name: "Vedula Sushma", access: "Exclude Actions tab", password: "1238" },
   { name: "Bernal Hector", access: "Exclude Actions tab", password: "1239" },
+  { name: "Guest", access: "Full Access", password: "1111" },
+  { name: "Guest2", access: "Full Access", password: "2222" },
 ];
 
 // [cost_centre, period, budget_amount, actual_amount]
