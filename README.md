@@ -7,7 +7,7 @@ A single self-contained file: **[dashboard.html](dashboard.html)**. Double-click
 - `pptxgen.bundle.js` — the PowerPoint export library (PptxGenJS), used by the "Download as PowerPoint" button on Finance BP Section. **Keep it in the same folder as `dashboard.html`** — it's loaded via a relative `<script src>`, so moving the HTML file alone will break the PPT export (everything else in the app still works fine).
 - `User Login.xlsx`, `Budget vs Actuals.xlsx` — your source files, copied here for reference. The dashboard does **not** read these live; the data was extracted once and embedded in `dashboard.html` as the starting dataset. Upload a CSV from the Executive Summary tab to replace it going forward.
 - `server/` — optional Node/Express + SQLite backend (REST API, migrations, JWT auth, server-side LLM call). **Untested** — see "Optional backend" below.
-- `docs/architecture.png` (+ `.pdf` and an interactive `architecture-diagram.html` bonus version) — the solution architecture diagram.
+- `docs/architecture.pdf` (+ an interactive `architecture-diagram.html` bonus version) — the solution architecture diagram, written to be readable by both developers and non-technical Finance stakeholders.
 - `docs/design-decisions.md` — key design decisions and trade-offs, plus what wasn't built and why.
 - `prompts/variance-narrative-generator.md` — the exact LLM prompts used (both the primary backend system+user split and the client-only fallback), externalized from the code.
 - `.env.example` — copy to `.env` and fill in to run `/server`; documents what each variable does, and how the client-only fallback (an Anthropic API key entered in-app) relates to it.

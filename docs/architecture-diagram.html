@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>Budget Variance Narrative Generator - Architecture</title>
 <style>
-  @page { size: 2200px 1820px; margin: 0; }
+  @page { size: 2200px 1920px; margin: 0; }
   html,body{ margin:0; padding:0; background:#ffffff; }
   svg{ display:block; }
   text{ font-family: "Segoe UI", Arial, sans-serif; }
 </style>
 </head>
 <body>
-<svg viewBox="0 0 2200 1820" width="2200" height="1820" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 2200 1920" width="2200" height="1920" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
@@ -19,16 +19,19 @@
     <marker id="arrowExt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#0B5FA4"/>
     </marker>
+    <marker id="arrowBackend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0E7C7B"/>
+    </marker>
   </defs>
 
-  <rect x="0" y="0" width="2200" height="1820" fill="#ffffff"/>
+  <rect x="0" y="0" width="2200" height="1920" fill="#ffffff"/>
 
   <!-- ============ TITLE BANNER ============ -->
   <text x="1100" y="46" text-anchor="middle" font-size="34" font-weight="700" fill="#122437">Budget Variance Narrative Generator &#8212; Current System Architecture (As-Built)</text>
-  <text x="1100" y="76" text-anchor="middle" font-size="18" fill="#5b6b7a">How the app works today, in plain language &#8212; traced directly from the code in dashboard.html</text>
+  <text x="1100" y="76" text-anchor="middle" font-size="18" fill="#5b6b7a">How the app works, step by step &#8212; plus an optional behind-the-scenes helper program added afterward (&#128268;)</text>
 
   <rect x="60" y="94" width="2080" height="42" rx="8" fill="#FFF6E0" stroke="#E8B84B"/>
-  <text x="1100" y="121" text-anchor="middle" font-size="17" font-weight="600" fill="#7A5300">&#9888; Everything below runs inside ONE person's web browser. There is no backend server, no real database, and no job queue &#8212; arrows marked &#127760; are the only calls that ever leave the browser.</text>
+  <text x="1100" y="121" text-anchor="middle" font-size="16.5" font-weight="600" fill="#7A5300">&#9888; The app first tries an optional helper program (bottom lane, &#128268;) for signing in, writing narratives, and saving approvals &#8212; and automatically falls back to doing everything in the browser (steps below) if that helper isn't switched on. &#127760; = leaves this computer entirely; &#128268; = talks to the local helper program only.</text>
 
   <!-- ============ SWIMLANE DIAGRAM ============ -->
   <!-- Lane background bands -->
@@ -38,6 +41,7 @@
     <rect x="20" y="356" width="2160" height="98" fill="#E9F7EF"/>
     <rect x="20" y="454" width="2160" height="98" fill="#F3E8FF"/>
     <rect x="20" y="552" width="2160" height="98" fill="#FDEDEC"/>
+    <rect x="20" y="650" width="2160" height="98" fill="#E3F6F5"/>
   </g>
 
   <!-- Lane labels -->
@@ -49,13 +53,16 @@
     <text x="40" y="323" font-size="13" font-weight="400" fill="#3f6aa0">dashboard.html (UI + logic)</text>
 
     <text x="40" y="399" fill="#1E8449">&#128190; BROWSER STORAGE</text>
-    <text x="40" y="421" font-size="13" font-weight="400" fill="#3f8a5f">acts as the "database"</text>
+    <text x="40" y="421" font-size="13" font-weight="400" fill="#3f8a5f">fallback "database" (localStorage)</text>
 
-    <text x="40" y="497" fill="#7D3C98">&#129302; CLAUDE API</text>
-    <text x="40" y="519" font-size="13" font-weight="400" fill="#8e6aa5">external LLM service &#127760;</text>
+    <text x="40" y="497" fill="#7D3C98">&#129302; CLAUDE (AI WRITER)</text>
+    <text x="40" y="519" font-size="13" font-weight="400" fill="#8e6aa5">Anthropic's AI &#8212; outside service &#127760;</text>
 
     <text x="40" y="595" fill="#C0392B">&#9993; MAIL APP</text>
-    <text x="40" y="617" font-size="13" font-weight="400" fill="#b06a63">external, e.g. Outlook &#127760;</text>
+    <text x="40" y="617" font-size="13" font-weight="400" fill="#b06a63">e.g. Outlook &#8212; outside service &#127760;</text>
+
+    <text x="40" y="693" fill="#0E7C7B">&#128268; BACKEND (optional helper)</text>
+    <text x="40" y="715" font-size="13" font-weight="400" fill="#3f9490">Technically: a server + database in /server; not always switched on</text>
   </g>
 
   <!-- Lane center lines (for reference, faint) -->
@@ -64,13 +71,14 @@
   <line x1="250" y1="405" x2="2160" y2="405" stroke="#bfe6cd" stroke-width="1"/>
   <line x1="250" y1="503" x2="2160" y2="503" stroke="#e0cdec" stroke-width="1"/>
   <line x1="250" y1="601" x2="2160" y2="601" stroke="#f6d4d0" stroke-width="1"/>
+  <line x1="250" y1="699" x2="2160" y2="699" stroke="#bfe6e4" stroke-width="1"/>
 
   <!-- Process separators + headers -->
   <g stroke="#c9c9c9" stroke-dasharray="6,5">
-    <line x1="560" y1="150" x2="560" y2="660"/>
-    <line x1="1080" y1="150" x2="1080" y2="660"/>
-    <line x1="1400" y1="150" x2="1400" y2="660"/>
-    <line x1="1750" y1="150" x2="1750" y2="660"/>
+    <line x1="560" y1="150" x2="560" y2="748"/>
+    <line x1="1080" y1="150" x2="1080" y2="748"/>
+    <line x1="1400" y1="150" x2="1400" y2="748"/>
+    <line x1="1750" y1="150" x2="1750" y2="748"/>
   </g>
   <g font-size="16" font-weight="700" text-anchor="middle">
     <text x="410" y="148" fill="#E67E22">PROCESS 1 &#183; LOGIN</text>
@@ -81,7 +89,7 @@
   </g>
 
   <!-- ===== Step arrows + numbered badges ===== -->
-  <!-- helper: lane y-centers  A=209 B=307 C=405 D=503 E=601 -->
+  <!-- helper: lane y-centers  A=209 B=307 C=405 D=503 E=601 F=699 -->
 
   <!-- Step 1: A -> B -->
   <line x1="300" y1="209" x2="300" y2="307" stroke="#333" stroke-width="2.4" marker-end="url(#arrow)"/>
@@ -89,11 +97,17 @@
   <text x="316" y="265" font-size="13.5" fill="#222">Enter username</text>
   <text x="316" y="281" font-size="13.5" fill="#222">&amp; password</text>
 
+  <!-- Step B1: B -> F (backend-first login attempt) -->
+  <line x1="380" y1="307" x2="380" y2="699" stroke="#0E7C7B" stroke-width="2.4" stroke-dasharray="3,3" marker-end="url(#arrowBackend)"/>
+  <circle cx="380" cy="307" r="15" fill="#0E7C7B"/><text x="380" y="312" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">B1</text>
+  <text x="396" y="640" font-size="12.5" fill="#0E7C7B" font-weight="600">&#128268; Try a more secure</text>
+  <text x="396" y="656" font-size="12.5" fill="#0E7C7B" font-weight="600">sign-in first</text>
+
   <!-- Step 2: B -> C -->
-  <line x1="420" y1="307" x2="420" y2="405" stroke="#333" stroke-width="2.4" marker-end="url(#arrow)"/>
-  <circle cx="420" cy="307" r="16" fill="#333"/><text x="420" y="312" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">2</text>
-  <text x="436" y="363" font-size="13.5" fill="#222">Check vs. built-in</text>
-  <text x="436" y="379" font-size="13.5" fill="#222">user list; log fails</text>
+  <line x1="450" y1="307" x2="450" y2="405" stroke="#333" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <circle cx="450" cy="307" r="16" fill="#333"/><text x="450" y="312" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">2</text>
+  <text x="466" y="363" font-size="13.5" fill="#222">Check vs. built-in</text>
+  <text x="466" y="379" font-size="13.5" fill="#222">user list; log fails</text>
 
   <!-- Step 3: self at B -->
   <circle cx="520" cy="307" r="16" fill="#1656B0"/><text x="520" y="312" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">3</text>
@@ -106,6 +120,13 @@
   <text x="626" y="363" font-size="13.5" fill="#222">Read Budget vs.</text>
   <text x="626" y="379" font-size="13.5" fill="#222">Actual figures</text>
 
+  <!-- Step B2: B -> F (backend-first generate attempt) -->
+  <line x1="670" y1="307" x2="670" y2="699" stroke="#0E7C7B" stroke-width="2.4" stroke-dasharray="3,3" marker-end="url(#arrowBackend)"/>
+  <circle cx="670" cy="307" r="15" fill="#0E7C7B"/><text x="670" y="312" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">B2</text>
+  <text x="686" y="608" font-size="12.5" fill="#0E7C7B" font-weight="600">&#128268; Try asking the helper</text>
+  <text x="686" y="624" font-size="12.5" fill="#0E7C7B" font-weight="600">to write it first (it asks</text>
+  <text x="686" y="640" font-size="12.5" fill="#0E7C7B" font-weight="600">Claude on the app's behalf &#127760;)</text>
+
   <!-- Step 5: B -> D (external) -->
   <line x1="760" y1="307" x2="760" y2="503" stroke="#0B5FA4" stroke-width="2.8" marker-end="url(#arrowExt)"/>
   <circle cx="760" cy="307" r="16" fill="#0B5FA4"/><text x="760" y="312" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">5</text>
@@ -117,7 +138,7 @@
   <circle cx="900" cy="503" r="16" fill="#0B5FA4"/><text x="900" y="508" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">6</text>
   <text x="916" y="440" font-size="13.5" fill="#0B5FA4" font-weight="600">&#127760; Claude returns a</text>
   <text x="916" y="456" font-size="13.5" fill="#0B5FA4" font-weight="600">4-part narrative</text>
-  <text x="900" y="530" text-anchor="middle" font-size="12" font-style="italic" fill="#6a6a6a">(no key / call fails &#8594; app writes its own narrative instead)</text>
+  <text x="900" y="530" text-anchor="middle" font-size="12" font-style="italic" fill="#6a6a6a">(only reached if backend above is also unreachable/fails; no key &#8594; app writes its own narrative)</text>
 
   <!-- Step 7: self at B -->
   <circle cx="1020" cy="307" r="16" fill="#1656B0"/><text x="1020" y="312" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">7</text>
@@ -135,6 +156,11 @@
   <circle cx="1290" cy="307" r="16" fill="#333"/><text x="1290" y="312" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">9</text>
   <text x="1306" y="363" font-size="13.5" fill="#222">Save approved</text>
   <text x="1306" y="379" font-size="13.5" fill="#222">narrative to the log</text>
+
+  <!-- Step B3: B -> F (background approval sync, fire-and-forget) -->
+  <line x1="1355" y1="307" x2="1355" y2="699" stroke="#0E7C7B" stroke-width="2.4" stroke-dasharray="3,3" marker-end="url(#arrowBackend)"/>
+  <circle cx="1355" cy="307" r="15" fill="#0E7C7B"/><text x="1355" y="312" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">B3</text>
+  <text x="1150" y="738" font-size="12.5" fill="#0E7C7B" font-weight="600" text-anchor="middle">&#128268; Also quietly saves a copy in the helper's database in the background (never slows the user down)</text>
 
   <!-- Step 10: A -> B -->
   <line x1="1460" y1="209" x2="1460" y2="307" stroke="#333" stroke-width="2.4" marker-end="url(#arrow)"/>
@@ -171,191 +197,213 @@
   <text x="1985" y="294" font-size="12" font-style="italic" fill="#6a6a6a">(only if an approved narrative exists)</text>
 
   <!-- ============ PROCESS STEPS CAPTION PANEL ============ -->
-  <text x="40" y="700" font-size="20" font-weight="700" fill="#122437">Read it like a story &#8212; the 5 processes, step by step</text>
+  <text x="40" y="800" font-size="20" font-weight="700" fill="#122437">Read it like a story &#8212; the 5 processes, step by step</text>
 
   <!-- Column boxes -->
   <g>
-    <rect x="20" y="718" width="520" height="330" rx="10" fill="#FFF9F0" stroke="#E67E22" stroke-width="1.5"/>
-    <rect x="560" y="718" width="500" height="330" rx="10" fill="#F0F6FF" stroke="#2980B9" stroke-width="1.5"/>
-    <rect x="1080" y="718" width="300" height="330" rx="10" fill="#F0FBF3" stroke="#27AE60" stroke-width="1.5"/>
-    <rect x="1400" y="718" width="330" height="330" rx="10" fill="#FAF0FC" stroke="#8E44AD" stroke-width="1.5"/>
-    <rect x="1750" y="718" width="430" height="330" rx="10" fill="#FDF1EF" stroke="#C0392B" stroke-width="1.5"/>
+    <rect x="20" y="818" width="520" height="330" rx="10" fill="#FFF9F0" stroke="#E67E22" stroke-width="1.5"/>
+    <rect x="560" y="818" width="500" height="330" rx="10" fill="#F0F6FF" stroke="#2980B9" stroke-width="1.5"/>
+    <rect x="1080" y="818" width="300" height="330" rx="10" fill="#F0FBF3" stroke="#27AE60" stroke-width="1.5"/>
+    <rect x="1400" y="818" width="330" height="330" rx="10" fill="#FAF0FC" stroke="#8E44AD" stroke-width="1.5"/>
+    <rect x="1750" y="818" width="430" height="330" rx="10" fill="#FDF1EF" stroke="#C0392B" stroke-width="1.5"/>
   </g>
 
   <g font-size="14.5" fill="#222">
-    <text x="40" y="746" font-size="17" font-weight="700" fill="#E67E22">1. Login</text>
-    <text x="40" y="774">&#9312; User types their username</text>
-    <text x="52" y="792">and password into the app.</text>
-    <text x="40" y="818">&#9313; App compares them to a</text>
-    <text x="52" y="836">fixed list built into the file</text>
-    <text x="52" y="854">(not a real security service).</text>
-    <text x="40" y="880">&#9314; If correct, the dashboard</text>
-    <text x="52" y="898">unlocks for that person.</text>
+    <text x="40" y="846" font-size="17" font-weight="700" fill="#E67E22">1. Login</text>
+    <text x="40" y="874">&#9312; User types their username</text>
+    <text x="52" y="892">and password into the app.</text>
+    <text x="40" y="918">&#9313; App compares them to a</text>
+    <text x="52" y="936">fixed list built into the file</text>
+    <text x="52" y="954">(not a real security service).</text>
+    <text x="40" y="980">&#9314; If correct, the dashboard</text>
+    <text x="52" y="998">unlocks for that person.</text>
+    <text x="40" y="1022" font-size="12.5" font-style="italic" fill="#0E7C7B">&#128268; Actually tried first: a more secure sign-in through</text>
+    <text x="52" y="1038" font-size="12.5" font-style="italic" fill="#0E7C7B">the optional helper &#8212; steps &#9312;&#9313;&#9314; only happen if that's off.</text>
 
-    <text x="580" y="746" font-size="17" font-weight="700" fill="#2980B9">2. Generate Narrative</text>
-    <text x="580" y="774">&#9315; App pulls the Budget vs.</text>
-    <text x="592" y="792">Actual numbers on screen.</text>
-    <text x="580" y="814">&#9316; It sends those numbers,</text>
-    <text x="592" y="832">plus writing instructions, to</text>
-    <text x="592" y="850">Anthropic's Claude AI &#127760;.</text>
-    <text x="580" y="872">&#9317; Claude replies with a</text>
-    <text x="592" y="890">4-part written narrative &#127760;.</text>
-    <text x="580" y="912">&#9318; The draft is shown on</text>
-    <text x="592" y="930">screen for the user to review.</text>
+    <text x="580" y="846" font-size="17" font-weight="700" fill="#2980B9">2. Generate Narrative</text>
+    <text x="580" y="874">&#9315; App pulls the Budget vs.</text>
+    <text x="592" y="892">Actual numbers on screen.</text>
+    <text x="580" y="914">&#9316; It sends those numbers,</text>
+    <text x="592" y="932">plus writing instructions, to</text>
+    <text x="592" y="950">Anthropic's Claude AI &#127760;.</text>
+    <text x="580" y="972">&#9317; Claude replies with a</text>
+    <text x="592" y="990">4-part written narrative &#127760;.</text>
+    <text x="580" y="1012">&#9318; The draft is shown on</text>
+    <text x="592" y="1030">screen for the user to review.</text>
+    <text x="580" y="1054" font-size="12.5" font-style="italic" fill="#0E7C7B">&#128268; Actually tried first: the helper asks Claude on the</text>
+    <text x="592" y="1070" font-size="12.5" font-style="italic" fill="#0E7C7B">app's behalf &#8212; &#9315;&#9316;&#9317; only happen if that's off.</text>
 
-    <text x="1100" y="746" font-size="17" font-weight="700" fill="#27AE60">3. Approve</text>
-    <text x="1100" y="774">&#9319; User accepts the AI</text>
-    <text x="1112" y="792">draft as-is, or edits it.</text>
-    <text x="1100" y="818">&#9320; The final, approved</text>
-    <text x="1112" y="836">wording is saved as the</text>
-    <text x="1112" y="854">official record.</text>
+    <text x="1100" y="846" font-size="17" font-weight="700" fill="#27AE60">3. Approve</text>
+    <text x="1100" y="874">&#9319; User accepts the AI</text>
+    <text x="1112" y="892">draft as-is, or edits it.</text>
+    <text x="1100" y="918">&#9320; The final, approved</text>
+    <text x="1112" y="936">wording is saved as the</text>
+    <text x="1112" y="954">official record.</text>
+    <text x="1100" y="978" font-size="12.5" font-style="italic" fill="#0E7C7B">&#128268; Also quietly saved</text>
+    <text x="1112" y="994" font-size="12.5" font-style="italic" fill="#0E7C7B">to the helper's database</text>
+    <text x="1112" y="1010" font-size="12.5" font-style="italic" fill="#0E7C7B">in the background.</text>
 
-    <text x="1420" y="746" font-size="17" font-weight="700" fill="#8E44AD">4. Email Stakeholders</text>
-    <text x="1420" y="774">&#9321; User clicks the &#9993; icon</text>
-    <text x="1432" y="792">next to a flagged item.</text>
-    <text x="1420" y="818">&#9322; App writes a suggested</text>
-    <text x="1432" y="836">subject line and message.</text>
-    <text x="1420" y="862">&#9323; It opens in the user's</text>
-    <text x="1432" y="880">own mail app (e.g. Outlook) &#127760;</text>
-    <text x="1432" y="898">&#8212; the user reviews and</text>
-    <text x="1432" y="916">sends it themselves.</text>
+    <text x="1420" y="846" font-size="17" font-weight="700" fill="#8E44AD">4. Email Stakeholders</text>
+    <text x="1420" y="874">&#9321; User clicks the &#9993; icon</text>
+    <text x="1432" y="892">next to a flagged item.</text>
+    <text x="1420" y="918">&#9322; App writes a suggested</text>
+    <text x="1432" y="936">subject line and message.</text>
+    <text x="1420" y="962">&#9323; It opens in the user's</text>
+    <text x="1432" y="980">own mail app (e.g. Outlook) &#127760;</text>
+    <text x="1432" y="998">&#8212; the user reviews and</text>
+    <text x="1432" y="1016">sends it themselves.</text>
 
-    <text x="1770" y="746" font-size="17" font-weight="700" fill="#C0392B">5. Audit &amp; Export</text>
-    <text x="1770" y="774">&#9324; User opens the Tracking</text>
-    <text x="1782" y="792">Log to review full history.</text>
-    <text x="1770" y="818">&#9325; Every draft, edit and</text>
-    <text x="1782" y="836">approval is listed there.</text>
-    <text x="1770" y="862">&#9326; "Download as PowerPoint"</text>
-    <text x="1782" y="880">builds a slide file right in the</text>
-    <text x="1782" y="898">browser and saves it &#8212; only</text>
-    <text x="1782" y="916">works if a narrative for that</text>
-    <text x="1782" y="934">Cost Centre/Month is approved.</text>
+    <text x="1770" y="846" font-size="17" font-weight="700" fill="#C0392B">5. Audit &amp; Export</text>
+    <text x="1770" y="874">&#9324; User opens the Tracking</text>
+    <text x="1782" y="892">Log to review full history.</text>
+    <text x="1770" y="918">&#9325; Every draft, edit and</text>
+    <text x="1782" y="936">approval is listed there.</text>
+    <text x="1770" y="962">&#9326; "Download as PowerPoint"</text>
+    <text x="1782" y="980">builds a slide file right in the</text>
+    <text x="1782" y="998">browser and saves it &#8212; only</text>
+    <text x="1782" y="1016">works if a narrative for that</text>
+    <text x="1782" y="1034">Cost Centre/Month is approved.</text>
+    <text x="1770" y="1058" font-size="11.5" font-style="italic" fill="#0E7C7B">(A second copy of this history also lives in the helper's</text>
+    <text x="1782" y="1074" font-size="11.5" font-style="italic" fill="#0E7C7B">database; this screen always shows the browser's copy.)</text>
   </g>
 
   <!-- ============ BOTTOM ROW: 3 PANELS ============ -->
   <!-- Panel 1: LLM detail -->
-  <rect x="20" y="1078" width="740" height="700" rx="10" fill="#FBFAFF" stroke="#7D3C98" stroke-width="1.5"/>
-  <text x="40" y="1112" font-size="19" font-weight="700" fill="#7D3C98">&#129302; Where the LLM is called &#8212; Process 2, Steps 5&#8211;6</text>
+  <rect x="20" y="1178" width="740" height="700" rx="10" fill="#FBFAFF" stroke="#7D3C98" stroke-width="1.5"/>
+  <text x="40" y="1212" font-size="19" font-weight="700" fill="#7D3C98">&#129302; Where Claude (the AI) is asked to write &#8212; preferred way &amp; backup way</text>
+  <text x="40" y="1230" font-size="13" fill="#5a5a5a" font-style="italic">In short: Claude gets the real numbers and writes a 4-part narrative for a human to review &#8212; nothing is ever auto-approved.</text>
 
-  <rect x="40" y="1128" width="700" height="330" rx="8" fill="#F3E8FF" stroke="#c9a8de"/>
-  <text x="56" y="1156" font-size="16.5" font-weight="700" fill="#5a2a72">&#8594; PROMPT IN (sent to Claude)</text>
-  <text x="56" y="1184" font-size="14">&#8226; Role given to the AI: "You're a corporate FP&amp;A analyst &#8212;</text>
-  <text x="68" y="1202" font-size="14">write a calm, factual executive summary."</text>
-  <text x="56" y="1226" font-size="14">&#8226; Business rule: "Only call it a concern if a cost centre is</text>
-  <text x="68" y="1244" font-size="14">more than 10% off its year-to-date budget."</text>
-  <text x="56" y="1268" font-size="14">&#8226; The actual numbers for the selected Cost Centre (or all):</text>
-  <text x="68" y="1286" font-size="14">Budget $, Actual $, Variance $ and % for each of the last</text>
-  <text x="68" y="1304" font-size="14">3 months, the year-to-date totals, and a 3-month forecast.</text>
-  <text x="56" y="1328" font-size="14">&#8226; Format requested: "Answer in exactly 4 labeled parts."</text>
-  <text x="56" y="1352" font-size="14" fill="#5a2a72" font-style="italic">Nothing else about the user, company or system is sent.</text>
+  <rect x="40" y="1244" width="700" height="330" rx="8" fill="#F3E8FF" stroke="#c9a8de"/>
+  <text x="56" y="1272" font-size="16.5" font-weight="700" fill="#5a2a72">&#8594; PREFERRED WAY: the helper program asks Claude</text>
+  <text x="56" y="1300" font-size="14">&#8226; Claude always gets the same background instructions: act as a</text>
+  <text x="68" y="1318" font-size="14">corporate FP&amp;A analyst, stay factual, and only call something a</text>
+  <text x="68" y="1336" font-size="14">concern if it's over 10% off its year-to-date budget.</text>
+  <text x="56" y="1360" font-size="14">&#8226; Alongside that, it sends this specific request's numbers: which</text>
+  <text x="68" y="1378" font-size="14">Cost Centre, the last 3 months' Budget/Actual/Variance, YTD</text>
+  <text x="68" y="1396" font-size="14">totals, and a 3-month forecast.</text>
+  <text x="56" y="1420" font-size="14">&#8226; Claude is asked to answer in exactly 4 labeled sections.</text>
+  <text x="56" y="1444" font-size="13" fill="#444">&#128268; This only works while the helper program is switched on and</text>
+  <text x="68" y="1460" font-size="13" fill="#444">reachable &#8212; otherwise the app moves straight to the backup way below.</text>
+  <text x="56" y="1484" font-size="12.5" fill="#5a2a72" font-style="italic">For developers: the exact wording is kept in /prompts/variance-</text>
+  <text x="68" y="1500" font-size="12.5" fill="#5a2a72" font-style="italic">narrative-generator.md, split into a "system" + "user" message.</text>
 
-  <rect x="40" y="1470" width="700" height="200" rx="8" fill="#E9F7EF" stroke="#9ed6b3"/>
-  <text x="56" y="1498" font-size="16.5" font-weight="700" fill="#1e6b3a">&#8592; RESPONSE OUT (returned by Claude)</text>
-  <text x="56" y="1526" font-size="14">&#8226; HEADLINE &#8212; one line: is this a concern or not</text>
-  <text x="56" y="1548" font-size="14">&#8226; TOP DRIVERS &#8212; what's causing the numbers</text>
-  <text x="56" y="1570" font-size="14">&#8226; RISK FLAG &#8212; whether the 10% line was crossed</text>
-  <text x="56" y="1592" font-size="14">&#8226; RECOMMENDED ACTION &#8212; suggested next step</text>
-  <text x="56" y="1618" font-size="13.5" font-style="italic" fill="#1e6b3a">App splits this reply into the 4 boxes shown on screen.</text>
-  <text x="56" y="1636" font-size="13.5" font-style="italic" fill="#1e6b3a">Nothing is auto-approved or auto-sent from here.</text>
+  <rect x="40" y="1586" width="700" height="150" rx="8" fill="#E9F7EF" stroke="#9ed6b3"/>
+  <text x="56" y="1614" font-size="16.5" font-weight="700" fill="#1e6b3a">&#8592; WHAT COMES BACK (same shape, either way)</text>
+  <text x="56" y="1638" font-size="13.5">HEADLINE &#8226; TOP DRIVERS &#8226; RISK FLAG &#8226; RECOMMENDED ACTION</text>
+  <text x="56" y="1660" font-size="13" font-style="italic" fill="#1e6b3a">With the helper program: saved properly to its database (panel to the right).</text>
+  <text x="56" y="1678" font-size="13" font-style="italic" fill="#1e6b3a">Without it: just shown on screen. Either way, nothing is ever auto-sent.</text>
 
-  <text x="40" y="1706" font-size="13.5" font-style="italic" fill="#6a6a6a">If no API key is saved, or the live call fails, the app writes the same 4 parts itself using fixed</text>
-  <text x="40" y="1724" font-size="13.5" font-style="italic" fill="#6a6a6a">if/then rules on the same numbers &#8212; no AI involved in that fallback path.</text>
+  <text x="40" y="1766" font-size="13.5" font-weight="700" fill="#C0392B">&#8595; BACKUP WAY (only used if the preferred way above isn't available)</text>
+  <text x="40" y="1786" font-size="12.5" font-style="italic" fill="#6a6a6a">Helper program is on but Claude doesn't answer &#8594; it hands back the same kind of narrative, written using simple fixed rules instead.</text>
+  <text x="40" y="1802" font-size="12.5" font-style="italic" fill="#6a6a6a">Helper program is off entirely &#8594; the browser asks Claude directly instead, in one simpler request (same questions, same 4-part answer).</text>
+  <text x="40" y="1818" font-size="12.5" font-style="italic" fill="#6a6a6a">Claude can't be reached at all (no internet, no access key) &#8594; the browser writes the same 4 parts itself. The user is never left with a blank screen.</text>
 
   <!-- Panel 2: Data tables -->
-  <rect x="780" y="1078" width="720" height="700" rx="10" fill="#FBFFFB" stroke="#1E8449" stroke-width="1.5"/>
-  <text x="800" y="1112" font-size="19" font-weight="700" fill="#1E8449">&#128190; What's saved in the browser (the "database")</text>
-  <text x="800" y="1136" font-size="13.5" font-style="italic" fill="#5a5a5a">Not a real database &#8212; each box is a separate piece of data saved</text>
-  <text x="800" y="1152" font-size="13.5" font-style="italic" fill="#5a5a5a">only in this one browser. Links below are by matching values, not enforced rules.</text>
+  <rect x="780" y="1178" width="720" height="700" rx="10" fill="#FBFFFB" stroke="#1E8449" stroke-width="1.5"/>
+  <text x="800" y="1212" font-size="19" font-weight="700" fill="#1E8449">&#128190; Where the data lives &#8212; the browser (always) + the helper's database</text>
+  <text x="800" y="1236" font-size="13.5" font-style="italic" fill="#5a5a5a">The browser always keeps its own copy of everything below, so the app works</text>
+  <text x="800" y="1252" font-size="13.5" font-style="italic" fill="#5a5a5a">with or without the helper program running (which keeps a proper copy too &#8212; bottom box).</text>
 
   <!-- table boxes -->
-  <rect x="800" y="1172" width="330" height="120" rx="6" fill="#fff" stroke="#8fbf9f"/>
-  <text x="812" y="1194" font-size="14.5" font-weight="700" fill="#1E8449">Users</text>
-  <text x="812" y="1210" font-size="11.5" fill="#777">(built into the file, not saved)</text>
-  <text x="812" y="1230" font-size="13">Name, Password, Access Level</text>
+  <rect x="800" y="1272" width="330" height="120" rx="6" fill="#fff" stroke="#8fbf9f"/>
+  <text x="812" y="1294" font-size="14.5" font-weight="700" fill="#1E8449">Users</text>
+  <text x="812" y="1310" font-size="11.5" fill="#777">(built into the file, not saved)</text>
+  <text x="812" y="1330" font-size="13">Name, Password, Access Level</text>
 
-  <rect x="1150" y="1172" width="330" height="120" rx="6" fill="#fff" stroke="#8fbf9f"/>
-  <text x="1162" y="1194" font-size="14.5" font-weight="700" fill="#1E8449">Budget vs. Actual</text>
-  <text x="1162" y="1210" font-size="11.5" fill="#777">saved as "bvd_budget_data"</text>
-  <text x="1162" y="1230" font-size="13">Cost Centre, Month, Budget $,</text>
-  <text x="1162" y="1246" font-size="13">Actual $, Variance $, Variance %</text>
+  <rect x="1150" y="1272" width="330" height="120" rx="6" fill="#fff" stroke="#8fbf9f"/>
+  <text x="1162" y="1294" font-size="14.5" font-weight="700" fill="#1E8449">Budget vs. Actual</text>
+  <text x="1162" y="1310" font-size="11.5" fill="#777">saved as "bvd_budget_data"</text>
+  <text x="1162" y="1330" font-size="13">Cost Centre, Month, Budget $,</text>
+  <text x="1162" y="1346" font-size="13">Actual $, Variance $, Variance %</text>
 
-  <rect x="800" y="1316" width="330" height="130" rx="6" fill="#fff" stroke="#8fbf9f"/>
-  <text x="812" y="1338" font-size="14.5" font-weight="700" fill="#1E8449">Narrative Log</text>
-  <text x="812" y="1354" font-size="11.5" fill="#777">saved as "bvd_logs"</text>
-  <text x="812" y="1374" font-size="13">User, Cost Centre, Month, Draft</text>
-  <text x="812" y="1390" font-size="13">Text, Final Approved Text, Source</text>
+  <rect x="800" y="1416" width="330" height="130" rx="6" fill="#fff" stroke="#8fbf9f"/>
+  <text x="812" y="1438" font-size="14.5" font-weight="700" fill="#1E8449">Narrative Log</text>
+  <text x="812" y="1454" font-size="11.5" fill="#777">saved as "bvd_logs"</text>
+  <text x="812" y="1474" font-size="13">User, Cost Centre, Month, Draft</text>
+  <text x="812" y="1490" font-size="13">Text, Final Approved Text, Source</text>
 
-  <rect x="1150" y="1316" width="330" height="130" rx="6" fill="#fff" stroke="#8fbf9f"/>
-  <text x="1162" y="1338" font-size="14.5" font-weight="700" fill="#1E8449">Error Log</text>
-  <text x="1162" y="1354" font-size="11.5" fill="#777">saved as "bvd_errors"</text>
-  <text x="1162" y="1374" font-size="13">Username tried, Error type,</text>
-  <text x="1162" y="1390" font-size="13">Timestamp</text>
+  <rect x="1150" y="1416" width="330" height="130" rx="6" fill="#fff" stroke="#8fbf9f"/>
+  <text x="1162" y="1438" font-size="14.5" font-weight="700" fill="#1E8449">Error Log</text>
+  <text x="1162" y="1454" font-size="11.5" fill="#777">saved as "bvd_errors"</text>
+  <text x="1162" y="1474" font-size="13">Username tried, Error type,</text>
+  <text x="1162" y="1490" font-size="13">Timestamp</text>
 
-  <rect x="975" y="1476" width="330" height="120" rx="6" fill="#fff" stroke="#8fbf9f"/>
-  <text x="987" y="1498" font-size="14.5" font-weight="700" fill="#1E8449">Action Items</text>
-  <text x="987" y="1514" font-size="11.5" fill="#777">saved as "bvd_actions"</text>
-  <text x="987" y="1534" font-size="13">Cost Centre, Severity, Variance %,</text>
-  <text x="987" y="1550" font-size="13">Recommendation</text>
+  <rect x="975" y="1576" width="330" height="120" rx="6" fill="#fff" stroke="#8fbf9f"/>
+  <text x="987" y="1598" font-size="14.5" font-weight="700" fill="#1E8449">Action Items</text>
+  <text x="987" y="1614" font-size="11.5" fill="#777">saved as "bvd_actions"</text>
+  <text x="987" y="1634" font-size="13">Cost Centre, Severity, Variance %,</text>
+  <text x="987" y="1650" font-size="13">Recommendation</text>
 
   <!-- connector lines -->
   <g stroke="#1E8449" stroke-width="1.4" stroke-dasharray="5,4" fill="none">
-    <path d="M1130,1232 C1140,1232 1140,1232 1150,1232"/>
-    <path d="M965,1292 C965,1300 965,1308 965,1316"/>
-    <path d="M1130,1380 C1140,1380 1140,1290 1150,1250"/>
-    <path d="M1140,1476 C1100,1450 1050,1420 1000,1400"/>
-    <path d="M1140,1476 C1150,1400 1160,1330 1150,1236"/>
+    <path d="M1130,1332 C1140,1332 1140,1332 1150,1332"/>
+    <path d="M965,1392 C965,1400 965,1408 965,1416"/>
+    <path d="M1130,1480 C1140,1480 1140,1390 1150,1350"/>
+    <path d="M1140,1576 C1100,1550 1050,1520 1000,1500"/>
+    <path d="M1140,1576 C1150,1500 1160,1430 1150,1336"/>
   </g>
   <g font-size="11.5" fill="#1E8449" font-style="italic">
-    <text x="1004" y="1300">same user</text>
-    <text x="1000" y="1470">same username</text>
-    <text x="1195" y="1466">same Cost Centre</text>
+    <text x="1004" y="1400">same user</text>
+    <text x="1000" y="1570">same username</text>
+    <text x="1195" y="1566">same Cost Centre</text>
   </g>
+
+  <rect x="800" y="1716" width="680" height="140" rx="6" fill="#E3F6F5" stroke="#0E7C7B" stroke-width="1.5"/>
+  <text x="812" y="1740" font-size="14.5" font-weight="700" fill="#0E7C7B">&#128268; The helper's database (when it's running) &#8212; same data, stored properly</text>
+  <text x="812" y="1760" font-size="12.5" fill="#3f9490" font-style="italic">Technically: a SQLite database in /server, with version-controlled schema updates.</text>
+  <text x="812" y="1780" font-size="13">users &#8212; name, encrypted password, access level</text>
+  <text x="812" y="1798" font-size="13">budget_actuals &#8212; cost centre, period, budget/actual $, variance %, narrative &amp; who approved it</text>
+  <text x="812" y="1816" font-size="13">narrative_log &#8212; full history, including "all cost centres" views</text>
+  <text x="812" y="1836" font-size="11.5" font-style="italic" fill="#3f9490">This screen still displays the browser's own copy either way &#8212; the underlying numbers match.</text>
 
   <!-- Panel 3: external services + legend -->
-  <rect x="1520" y="1078" width="660" height="700" rx="10" fill="#FFFBFB" stroke="#C0392B" stroke-width="1.5"/>
-  <text x="1540" y="1112" font-size="19" font-weight="700" fill="#C0392B">&#127760; External services, hosting &amp; auth</text>
+  <rect x="1520" y="1178" width="660" height="700" rx="10" fill="#FFFBFB" stroke="#C0392B" stroke-width="1.5"/>
+  <text x="1540" y="1212" font-size="19" font-weight="700" fill="#C0392B">&#127760; Outside services, plus how sign-in &amp; hosting work</text>
 
   <g font-size="14.5" fill="#222">
-    <text x="1540" y="1146" font-weight="700" fill="#1E8449">&#10003; Anthropic Claude API</text>
-    <text x="1552" y="1166">The only real outside service the app calls</text>
-    <text x="1552" y="1184">(Process 2). Reached straight from the</text>
-    <text x="1552" y="1202">browser using a personal API key.</text>
+    <text x="1540" y="1246" font-weight="700" fill="#1E8449">&#10003; Claude (Anthropic's AI)</text>
+    <text x="1552" y="1266">The only true outside service the app calls, to</text>
+    <text x="1552" y="1284">write narratives &#8212; via the helper program when</text>
+    <text x="1552" y="1302">it's on, or directly from the browser otherwise.</text>
 
-    <text x="1540" y="1234" font-weight="700" fill="#C0392B">&#10003; Local Mail App</text>
-    <text x="1552" y="1254">Opens so the user can send stakeholder</text>
-    <text x="1552" y="1272">emails themselves (Process 4). The app</text>
-    <text x="1552" y="1290">never sends mail on its own.</text>
+    <text x="1540" y="1334" font-weight="700" fill="#C0392B">&#10003; The user's own email app</text>
+    <text x="1552" y="1354">Opens so the user can send stakeholder</text>
+    <text x="1552" y="1372">emails themselves. The app never</text>
+    <text x="1552" y="1390">sends mail on its own.</text>
 
-    <text x="1540" y="1322" font-weight="700" fill="#B8860B">&#9888; No auth provider</text>
-    <text x="1552" y="1342">The login list is hardcoded inside the file</text>
-    <text x="1552" y="1360">itself &#8212; not a real identity/security service.</text>
+    <text x="1540" y="1422" font-weight="700" fill="#0E7C7B">&#10003; Optional helper program</text>
+    <text x="1552" y="1442">Gives users a properly secure sign-in (passwords</text>
+    <text x="1552" y="1460">are encrypted, not stored as plain text) and a real</text>
+    <text x="1552" y="1478">database. (Technically: Node/Express + SQLite.)</text>
 
-    <text x="1540" y="1392" font-weight="700" fill="#B8860B">&#9888; No hosting</text>
-    <text x="1552" y="1412">This is one file, opened locally or from a</text>
-    <text x="1552" y="1430">shared drive &#8212; nothing is deployed to a</text>
-    <text x="1552" y="1448">server or the cloud.</text>
+    <text x="1540" y="1510" font-weight="700" fill="#B8860B">&#9888; This helper program hasn't been run yet</text>
+    <text x="1552" y="1530">It was built without a way to actually run and</text>
+    <text x="1552" y="1548">check it &#8212; please test it yourself (see server/</text>
+    <text x="1552" y="1566">README.md) before showing it live.</text>
 
-    <text x="1540" y="1480" font-weight="700" fill="#B8860B">&#9888; No cloud storage / backup</text>
-    <text x="1552" y="1500">Everything lives in one browser's storage;</text>
-    <text x="1552" y="1518">use the Export buttons to save copies.</text>
+    <text x="1540" y="1598" font-weight="700" fill="#B8860B">&#9888; Nothing is backed up to the cloud</text>
+    <text x="1552" y="1618">The browser's copy and the helper's database</text>
+    <text x="1552" y="1636">both live only on the one computer running them.</text>
 
-    <text x="1540" y="1550" font-weight="700" fill="#B8860B">&#9888; No message queue / async jobs</text>
-    <text x="1552" y="1570">Every action happens immediately, one at a</text>
-    <text x="1552" y="1588">time, while the user waits on screen.</text>
+    <text x="1540" y="1668" font-weight="700" fill="#B8860B">&#9888; Built for one person at a time</text>
+    <text x="1552" y="1688">Every action happens right away while the user</text>
+    <text x="1552" y="1706">waits &#8212; fine for a demo, not built for many people.</text>
   </g>
 
-  <line x1="1540" y1="1610" x2="2160" y2="1610" stroke="#e0c9c5"/>
-  <text x="1540" y="1636" font-size="16" font-weight="700" fill="#122437">Legend</text>
+  <line x1="1540" y1="1726" x2="2160" y2="1726" stroke="#e0c9c5"/>
+  <text x="1540" y="1752" font-size="16" font-weight="700" fill="#122437">Legend</text>
   <g font-size="13.5">
-    <rect x="1540" y="1648" width="16" height="16" fill="#FFF4E5" stroke="#B36B00"/><text x="1564" y="1661">Person using the app</text>
-    <rect x="1540" y="1670" width="16" height="16" fill="#E7F0FF" stroke="#1656B0"/><text x="1564" y="1683">Browser app (frontend + logic)</text>
-    <rect x="1540" y="1692" width="16" height="16" fill="#E9F7EF" stroke="#1E8449"/><text x="1564" y="1705">Browser storage ("database")</text>
-    <rect x="1810" y="1648" width="16" height="16" fill="#F3E8FF" stroke="#7D3C98"/><text x="1834" y="1661">Claude AI (external)</text>
-    <rect x="1810" y="1670" width="16" height="16" fill="#FDEDEC" stroke="#C0392B"/><text x="1834" y="1683">Mail app (external)</text>
-    <text x="1810" y="1705" fill="#0B5FA4" font-weight="700">&#127760; = leaves the browser</text>
+    <rect x="1540" y="1764" width="16" height="16" fill="#FFF4E5" stroke="#B36B00"/><text x="1564" y="1777">Person using the app</text>
+    <rect x="1540" y="1786" width="16" height="16" fill="#E7F0FF" stroke="#1656B0"/><text x="1564" y="1799">Browser app (what the user sees)</text>
+    <rect x="1540" y="1808" width="16" height="16" fill="#E9F7EF" stroke="#1E8449"/><text x="1564" y="1821">Browser storage ("database")</text>
+    <rect x="1810" y="1764" width="16" height="16" fill="#F3E8FF" stroke="#7D3C98"/><text x="1834" y="1777">Claude (AI writer, outside service)</text>
+    <rect x="1810" y="1786" width="16" height="16" fill="#FDEDEC" stroke="#C0392B"/><text x="1834" y="1799">Email app (outside service)</text>
+    <rect x="1810" y="1808" width="16" height="16" fill="#E3F6F5" stroke="#0E7C7B"/><text x="1834" y="1821">Helper program + database (optional)</text>
+    <text x="1540" y="1846" fill="#0B5FA4" font-weight="700">&#127760; = leaves this computer entirely</text>
+    <text x="1810" y="1846" fill="#0E7C7B" font-weight="700">&#128268; = talks to the optional helper program only</text>
   </g>
 
-  <text x="1100" y="1800" text-anchor="middle" font-size="12.5" fill="#9aa5ad">Generated from the current dashboard.html implementation &#8212; see README.md for source notes.</text>
+  <text x="1100" y="1900" text-anchor="middle" font-size="12.5" fill="#9aa5ad">Generated from the current dashboard.html + /server implementation &#8212; see README.md and docs/design-decisions.md for source notes.</text>
 </svg>
 </body>
 </html>
